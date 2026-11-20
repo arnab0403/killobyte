@@ -7,3 +7,24 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## UI design system
+
+- Every page and component must follow the design system defined in `app/globals.css`.
+- Reuse the global color tokens, typography, spacing, radii, and shared component classes instead of introducing conflicting one-off styles.
+- Do not edit `app/globals.css`. Treat it as the source of truth for the entire UI unless the user explicitly asks for a global design-system change.
+- Keep the application background white and preserve the established Manrope typography and light color palette.
+
+## Component readability
+
+- Every component must be easy to read and understand at a glance.
+- Keep components focused on one responsibility and extract complex or repeated UI into clearly named components.
+- Use descriptive names for components, functions, variables, props, and state. Avoid unclear abbreviations.
+- Prefer straightforward control flow and small helper functions over deeply nested or overly clever code.
+- Keep related logic together and organize files consistently.
+
+## Function comments
+
+- Add a concise comment immediately above every function, component, hook, callback, event handler, utility, and API handler.
+- Each comment must explain what the function is used for or why it exists, not merely repeat its name or implementation.
+- Keep comments accurate whenever behavior changes, and remove comments that no longer describe the code.

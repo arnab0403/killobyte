@@ -1,0 +1,54 @@
+import { Check, X } from "lucide-react";
+
+const ALLOWED_ACCESS = [
+  "See and edit only the images you choose or that Killobyte creates",
+  "Create a backup folder for your original files",
+];
+
+const NEVER_ACCESS = [
+  "Upload your photos to our servers",
+  "Read your emails, contacts, or other Drive files",
+];
+
+type PermissionGroupProps = {
+  title: string;
+  items: string[];
+  isAllowed: boolean;
+};
+
+// One column of the permissions summary, with a check or cross beside each line.
+function PermissionGroup({ title, items, isAllowed }: PermissionGroupProps) {
+  const Icon = isAllowed ? Check : X;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
+        {title}
+      </span>
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => (
+          <li key={item} className="flex items-start gap-2 text-[13px] leading-5 text-foreground">
+            <span
+              className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full ${
+                isAllowed ? "bg-primary text-primary-foreground" : "border bg-surface-muted text-secondary"
+              }`}
+            >
+              <Icon className="size-3" strokeWidth={3} />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Plain-language summary of what Killobyte can and cannot do with a connected Drive.
+export function PermissionList() {
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border bg-surface p-4">
+      <PermissionGroup title="Killobyte can" items={ALLOWED_ACCESS} isAllowed />
+      <PermissionGroup title="Killobyte never will" items={NEVER_ACCESS} isAllowed={false} />
+    </div>
+  );
+}
