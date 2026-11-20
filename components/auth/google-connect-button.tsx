@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "lucide-react";
+import type { DriveConnectionStatus } from "@/lib/drive-types";
 
-const CONNECT_DELAY_MS = 900;
+type ConnectionState =
+  | "checking"
+  | "disconnected"
+  | "connected"
+  | "unavailable"
+  | "redirecting";
 
 // The multicolored Google "G" logo.
 function GoogleLogo() {
@@ -30,42 +36,74 @@ function GoogleLogo() {
   );
 }
 
-// "Continue with Google" button. Real Google OAuth is not wired up yet, so it shows a short
-// connecting state and then opens the dashboard.
+// Starts the real Express OAuth flow and reports an existing Drive connection when present.
 export function GoogleConnectButton() {
   const router = useRouter();
-  const [isConnecting, setIsConnecting] = useState(false);
-  const connectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [connectionState, setConnectionState] =
+    useState<ConnectionState>("checking");
 
-  // Clears the pending redirect if the page is left first.
+  // Reads connection status from Express through the same-origin Next.js bridge.
   useEffect(() => {
+    const abortController = new AbortController();
+
+    // Updates the button after checking whether a usable token exists on the backend.
+    async function checkConnection() {
+      try {
+        const response = await fetch("/api/drive/status", {
+          cache: "no-store",
+          signal: abortController.signal,
+        });
+        if (!response.ok) throw new Error("Drive status request failed.");
+        const status = (await response.json()) as DriveConnectionStatus;
+        setConnectionState(status.connected ? "connected" : "disconnected");
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setConnectionState("unavailable");
+      }
+    }
+
+    void checkConnection();
     return () => {
-      if (connectTimer.current) clearTimeout(connectTimer.current);
+      abortController.abort();
     };
   }, []);
 
-  // Starts the connect flow and sends the user to the dashboard when it finishes.
+  // Opens the dashboard for connected users or redirects disconnected users into Google OAuth.
   function handleConnectClick() {
-    if (isConnecting) return;
-
-    setIsConnecting(true);
-    connectTimer.current = setTimeout(
-      () => router.push("/dashboard"),
-      CONNECT_DELAY_MS,
+    if (connectionState === "checking" || connectionState === "redirecting") return;
+    if (connectionState === "connected") {
+      router.push("/dashboard");
+      return;
+    }
+    setConnectionState("redirecting");
+    window.location.assign(
+      new URL("/api/drive/connect", window.location.origin),
     );
   }
+
+  const isWaiting =
+    connectionState === "checking" || connectionState === "redirecting";
 
   return (
     <button
       type="button"
       onClick={handleConnectClick}
-      disabled={isConnecting}
+      disabled={isWaiting}
       className="ui-button w-full gap-3 py-3 text-[15px] shadow-md disabled:cursor-wait disabled:opacity-90"
     >
-      {isConnecting ? (
+      {isWaiting ? (
         <>
           <LoaderCircle className="size-5 animate-spin" />
-          <span>Connecting to Google Drive...</span>
+          <span>
+            {connectionState === "checking"
+              ? "Checking Google Drive..."
+              : "Opening Google authorization..."}
+          </span>
+        </>
+      ) : connectionState === "connected" ? (
+        <>
+          <CheckCircle2 className="size-5" />
+          <span>Google Drive connected — Continue</span>
         </>
       ) : (
         <>

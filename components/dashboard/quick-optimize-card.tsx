@@ -1,38 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, Check, EllipsisVertical, Minimize2, RefreshCw, Zap } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { BadgeCheck, EllipsisVertical, Minimize2, RefreshCw, Zap } from "lucide-react";
 
-type CompressButtonState = "idle" | "preparing" | "queued";
-
-const PREPARING_DURATION_MS = 800;
-const QUEUED_DURATION_MS = 1500;
+type CompressButtonState = "idle" | "opening";
 
 // Dark call-to-action card that starts a one-click batch compression of bloated screenshots.
 export function QuickOptimizeCard() {
+  const router = useRouter();
   const [buttonState, setButtonState] = useState<CompressButtonState>("idle");
-  const pendingTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Cancels any running demo timers when the card leaves the page.
-  useEffect(() => {
-    const timers = pendingTimers.current;
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  // Plays the demo sequence: preparing the WASM worker, then confirming the batch is queued.
+  // Opens the real Express-backed optimization job instead of playing the former demo sequence.
   function handleCompressClick() {
     if (buttonState !== "idle") return;
-
-    setButtonState("preparing");
-    const queueTimer = setTimeout(() => {
-      setButtonState("queued");
-      const resetTimer = setTimeout(
-        () => setButtonState("idle"),
-        QUEUED_DURATION_MS,
-      );
-      pendingTimers.current.push(resetTimer);
-    }, PREPARING_DURATION_MS);
-    pendingTimers.current.push(queueTimer);
+    setButtonState("opening");
+    router.push("/drive-job");
   }
 
   return (
@@ -88,20 +71,11 @@ export function QuickOptimizeCard() {
 
 // Icon and text shown inside the compress button for its current state.
 function CompressButtonLabel({ state }: { state: CompressButtonState }) {
-  if (state === "preparing") {
+  if (state === "opening") {
     return (
       <>
         <RefreshCw className="size-[18px] animate-spin" />
-        <span>Preparing WASM Worker...</span>
-      </>
-    );
-  }
-
-  if (state === "queued") {
-    return (
-      <>
-        <Check className="size-[18px]" />
-        <span>Batch Queued</span>
+        <span>Opening Drive Optimizer...</span>
       </>
     );
   }

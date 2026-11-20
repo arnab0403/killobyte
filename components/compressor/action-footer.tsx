@@ -32,7 +32,7 @@ export function ActionFooter() {
           Save Settings as Default
         </button>
         <Link
-          href="/compressor/running"
+          href="/drive-job"
           className="group flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground shadow transition-all hover:bg-tertiary"
         >
           <Zap className="size-[18px]" />
