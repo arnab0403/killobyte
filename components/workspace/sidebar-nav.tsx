@@ -35,9 +35,9 @@ export function SidebarNav() {
             key={href}
             href={href}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
               isActive
-                ? "bg-primary text-primary-foreground"
+                ? "bg-accent/10 font-semibold ui-accent-ink shadow-[inset_3px_0_var(--accent)]"
                 : "text-secondary hover:bg-surface hover:text-foreground"
             }`}
           >

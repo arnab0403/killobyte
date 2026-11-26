@@ -22,7 +22,7 @@ const BRAND_POINTS = [
 // Dark left panel of the connect page that explains why Killobyte is safe to connect.
 export function AuthBrandPanel() {
   return (
-    <div className="relative hidden flex-col justify-between overflow-hidden bg-neutral p-12 text-white lg:flex">
+    <div className="relative hidden flex-col justify-between overflow-hidden bg-neutral bg-[radial-gradient(ellipse_at_18%_45%,color-mix(in_srgb,var(--accent)_30%,transparent),transparent_70%)] p-12 text-white lg:flex">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.12)_1px,transparent_1px)] [background-size:24px_24px]" />
 
       <Link href="/" className="relative flex items-center gap-2">
@@ -45,12 +45,12 @@ export function AuthBrandPanel() {
         <ul className="flex flex-col gap-5">
           {BRAND_POINTS.map(({ icon: Icon, title, description }) => (
             <li key={title} className="flex items-start gap-3">
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10">
                 <Icon className="size-4" />
               </span>
               <div className="flex flex-col">
                 <span className="text-[15px] font-medium text-white">{title}</span>
-                <span className="text-[13px] leading-5 text-white/60">
+                <span className="text-sm leading-6 text-white/75">
                   {description}
                 </span>
               </div>

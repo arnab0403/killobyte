@@ -1,9 +1,9 @@
 // Slim status strip under the header that advertises the WASM core and trust signals.
 export function AnnouncementBar() {
   return (
-    <div className="flex w-full items-center justify-between h-8 border-b bg-surface px-6 md:px-[20%]">
+    <div className="flex min-h-8 w-full items-center justify-between gap-4 border-b border-accent/15 bg-accent/5 px-5 py-1.5 md:px-[8%]">
       <div className="mx-auto flex items-center gap-2 md:mx-0">
-        <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+        <span className="size-1.5 shrink-0 rounded-full bg-accent" />
         <span className="font-mono text-[11px] text-secondary">
           Killobyte WASM Core v2.4 initialized: Native AVIF, WebP, &amp; MozJPEG
           enabled

@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useIsPresent, useReducedMotion } from "motion/react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 
 type SelectionDockProps = {
   selectedCount: number;
@@ -10,7 +11,7 @@ type SelectionDockProps = {
 };
 
 // Floating bar at the bottom of the content area (centered beside the sidebar) that summarizes the selection and starts compression.
-// It fades in while rising from below, and fades out the same way when removed (see AnimatePresence in GalleryView).
+// The exiting dock stops accepting input as soon as the selection is cleared.
 export function SelectionDock({
   selectedCount,
   selectedTotalMegabytes,
@@ -18,48 +19,49 @@ export function SelectionDock({
   onClear,
   onCompress,
 }: SelectionDockProps) {
+  const isPresent = useIsPresent();
+  const reduceMotion = useReducedMotion();
+  const hiddenState = { opacity: 0, y: reduceMotion ? 0 : 10 };
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 48 }}
+      initial={hiddenState}
       animate={{ opacity: 1, y: 0 }}
-      exit={{
-        opacity: 0,
-        y: 48,
-        transition: { duration: 0.35, ease: [0.55, 0, 1, 0.45] },
-      }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center lg:left-72"
+      exit={hiddenState}
+      transition={{ duration: reduceMotion ? 0 : 0.18 }}
+      inert={!isPresent}
+      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-3 lg:left-72"
     >
-      <aside className="pointer-events-auto flex items-center gap-5 rounded-[14px] border border-tertiary bg-neutral px-5 py-2.5 text-white shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">
-      <div className="flex items-center gap-3 whitespace-nowrap">
-        <span className="text-[13px] font-semibold tracking-tight">
-          {selectedCount} selected
-        </span>
-        <span className="text-[11px] text-secondary">·</span>
-        <div className="text-[13px] text-white/70">
-          {Math.round(selectedTotalMegabytes)} MB ·{" "}
-          <span className="font-medium text-white">
-            could save ~{Math.round(estimatedSavingsMegabytes)} MB
+      <aside className="pointer-events-auto flex max-w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-white/15 bg-neutral/95 px-3 py-2 text-white shadow-[0_12px_40px_rgba(25,19,57,0.32)] backdrop-blur-md sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
+          <span className="text-[13px] font-semibold tracking-tight">
+            {selectedCount} selected
           </span>
+          <span className="text-[11px] text-white/65">·</span>
+          <div className="text-[13px] tabular-nums text-white/75">
+            {Math.round(selectedTotalMegabytes)} MB ·{" "}
+            <span className="font-medium text-white">
+              could save ~{Math.round(estimatedSavingsMegabytes)} MB
+            </span>
+          </div>
         </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onClear}
-          className="px-2.5 py-1.5 text-[13px] font-medium text-white/60 transition-colors hover:text-white"
-        >
-          Clear
-        </button>
-        <button
-          type="button"
-          onClick={onCompress}
-          className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-4 py-1.5 text-[13px] font-semibold text-primary shadow-sm transition-colors hover:bg-surface-muted"
-        >
-          <span>Compress {selectedCount}</span>
-          <ArrowRight className="size-3.5" />
-        </button>
-      </div>
+        <div className="ml-auto flex items-center gap-2">
+          <AnimatedButton
+            variant="plain"
+            onClick={onClear}
+            className="min-h-9 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white motion-reduce:transition-none"
+          >
+            Clear
+          </AnimatedButton>
+          <AnimatedButton
+            variant="secondary"
+            onClick={onCompress}
+            className="group min-h-9 gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
+          >
+            <span>Compress {selectedCount}</span>
+            <ArrowRight className="size-3.5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </AnimatedButton>
+        </div>
       </aside>
     </motion.div>
   );

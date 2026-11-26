@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
 import "./shadcn.css";
+import "../components/ui/control-polish.css";
 
 const manrope = Manrope({
   variable: "--font-manrope",

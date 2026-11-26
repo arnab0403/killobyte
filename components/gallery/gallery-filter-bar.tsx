@@ -1,4 +1,5 @@
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import {
   FILTER_OPTIONS,
   SORT_OPTIONS,
@@ -24,18 +25,20 @@ export function GalleryFilterBar({
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-2">
         {FILTER_OPTIONS.map(({ id, label }) => (
-          <button
+          <AnimatedButton
+            variant="plain"
+            aria-pressed={id === activeFilter}
             key={id}
             type="button"
             onClick={() => onFilterChange(id)}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] transition-all ${
+            className={`min-h-9 rounded-full border px-3.5 py-1.5 text-sm transition-colors duration-200 motion-reduce:transition-none ${
               id === activeFilter
-                ? "bg-primary font-medium text-primary-foreground"
-                : "border bg-background text-secondary hover:border-secondary hover:text-foreground"
+                ? "border-accent/25 bg-accent/10 font-semibold ui-accent-ink"
+                : "bg-background text-secondary hover:border-accent/30 hover:text-foreground"
             }`}
           >
             {label}
-          </button>
+          </AnimatedButton>
         ))}
       </div>
 

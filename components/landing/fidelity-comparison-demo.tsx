@@ -26,14 +26,14 @@ export function FidelityComparisonDemo() {
   const telemetry = getTelemetry(splitPercent);
 
   return (
-    <div className="mx-auto mt-24 w-full max-w-4xl rounded-xl border bg-background p-4 text-left shadow-sm md:p-6">
+    <div className="mx-auto w-full max-w-5xl rounded-2xl border border-accent/15 bg-background p-3 text-left shadow-[0_16px_45px_rgba(31,24,72,0.09)] md:p-5">
       <div className="flex flex-col items-start justify-between gap-2 pb-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex size-8 items-center justify-center rounded-lg border bg-surface-muted">
-            <GitCompare className="size-5 text-foreground" />
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+            <GitCompare className="size-5 ui-accent-ink" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-[15px] font-medium text-foreground">
                 Perceptual Fidelity Demo
               </span>
@@ -48,7 +48,7 @@ export function FidelityComparisonDemo() {
         <div className="flex items-center gap-2 font-mono text-[11px] text-secondary">
           <span>Similarity:</span>
           <span className="inline-flex items-center gap-1 rounded-full border bg-surface-muted px-2 py-0.5 font-semibold text-foreground">
-            <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+            <span className="size-1.5 rounded-full bg-emerald-600" />
             {telemetry.similarity}% SSIM
           </span>
         </div>
@@ -57,7 +57,7 @@ export function FidelityComparisonDemo() {
       <div
         {...containerProps}
         aria-label="Image comparison split position"
-        className={`relative h-80 w-full touch-none select-none overflow-hidden rounded-lg bg-surface-muted ring-1 ring-black/5 sm:h-[460px] ${
+        className={`relative h-80 w-full touch-none select-none overflow-hidden rounded-lg bg-surface-muted ring-1 ring-black/5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:h-[460px] ${
           isDragging ? "cursor-grabbing" : "cursor-ew-resize"
         }`}
       >
@@ -70,14 +70,14 @@ export function FidelityComparisonDemo() {
           draggable={false}
           className="pointer-events-none object-cover"
         />
-        <div className="pointer-events-none absolute right-4 top-4 z-10 flex flex-col rounded-lg border border-white/20 bg-neutral/90 px-3 py-1.5 text-right text-white shadow-md backdrop-blur-md">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-white/70">
-            Killobyte WebP WASM
+        <div className="pointer-events-none absolute right-2 top-2 z-10 flex flex-col rounded-lg border border-emerald-200 bg-emerald-50/95 px-2 py-1.5 text-right text-emerald-950 shadow-md backdrop-blur-md sm:right-4 sm:top-4 sm:px-3">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
+            Optimized WebP
           </span>
-          <span className="text-lg font-semibold text-white">
+          <span className="text-lg font-semibold text-emerald-950">
             {telemetry.compressedSizeMb} MB
           </span>
-          <span className="text-[11px] font-semibold text-white/80">
+          <span className="text-[11px] font-semibold text-emerald-800">
             -{telemetry.reclaimedPercent}% Reclaimed
           </span>
         </div>
@@ -95,9 +95,9 @@ export function FidelityComparisonDemo() {
             draggable={false}
             className="object-cover"
           />
-          <div className="absolute left-4 top-4 z-30 flex flex-col rounded-lg border bg-background/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+          <div className="absolute left-2 top-2 z-30 flex flex-col rounded-lg border bg-background/95 px-2 py-1.5 shadow-md backdrop-blur-md sm:left-4 sm:top-4 sm:px-3">
             <span className="font-mono text-[10px] uppercase tracking-wider text-secondary">
-              Source (Original)
+              Original
             </span>
             <span className="text-lg font-semibold text-foreground">
               {ORIGINAL_SIZE_MB} MB
@@ -114,8 +114,8 @@ export function FidelityComparisonDemo() {
           style={{ left: `${splitPercent}%` }}
         >
           <div
-            className={`flex size-10 items-center justify-center rounded-full border bg-background text-foreground shadow-xl transition-transform ${
-              isDragging ? "scale-110" : ""
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-background ui-accent-ink shadow-xl transition-transform motion-reduce:transition-none ${
+              isDragging ? "motion-safe:scale-105" : ""
             }`}
           >
             <GripVertical className="size-5" />
@@ -147,7 +147,7 @@ type TelemetryStatProps = {
 // One labelled metric tile below the comparison slider.
 function TelemetryStat({ label, value }: TelemetryStatProps) {
   return (
-    <div className="rounded border bg-surface p-2">
+    <div className="min-w-0 rounded-lg bg-surface p-2.5">
       <span className="block">{label}</span>
       <span className="font-sans text-[13px] font-semibold text-foreground">
         {value}

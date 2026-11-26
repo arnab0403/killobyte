@@ -10,7 +10,7 @@ export function DashboardCard({ children, className }: DashboardCardProps) {
   return (
     <div
       className={cn(
-        "flex flex-col justify-between gap-5 rounded-2xl border bg-background p-6 shadow-sm",
+        "flex min-w-0 flex-col justify-between gap-5 rounded-2xl border bg-background p-4 shadow-[0_4px_18px_rgba(17,17,17,0.05)] sm:p-6",
         className,
       )}
     >

@@ -9,7 +9,7 @@ export function CompressorCard({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 rounded-xl border bg-background p-6", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-3 rounded-xl border bg-background p-4 shadow-[0_4px_18px_rgba(17,17,17,0.05)] sm:p-6", className)}>
       {children}
     </div>
   );
@@ -18,8 +18,8 @@ export function CompressorCard({
 // Card title with a muted hint on the right.
 export function CardHeading({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-[13px] font-medium text-foreground">{title}</span>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+      <span className="text-sm font-semibold text-foreground">{title}</span>
       {hint && <span className="text-[11px] text-secondary">{hint}</span>}
     </div>
   );

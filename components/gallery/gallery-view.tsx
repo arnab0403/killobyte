@@ -42,6 +42,7 @@ export function GalleryView() {
     () => new Set(INITIALLY_SELECTED_IDS),
   );
   const lastClickedIdRef = useRef<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const visibleImages = useMemo(
     () => sortImages(filterImages(images, activeFilter, searchQuery), sortOrder),
@@ -80,9 +81,10 @@ export function GalleryView() {
     setSelectedIds(new Set(largeImages.map((image) => image.id)));
   }
 
-  // Empties the selection.
+  // Clears the selection and returns focus to the search field before the dock exits.
   function clearSelection() {
     setSelectedIds(new Set());
+    searchInputRef.current?.focus({ preventScroll: true });
   }
 
   // Demo compression: marks the selected images as compressed, shrinks them, and clears the selection.
@@ -106,6 +108,7 @@ export function GalleryView() {
       <GalleryHeader
         imageCount={visibleImages.length}
         searchQuery={searchQuery}
+        searchInputRef={searchInputRef}
         onSearchChange={setSearchQuery}
       />
 
@@ -134,14 +137,14 @@ export function GalleryView() {
       </div>
 
       {visibleImages.length === 0 ? (
-        <p className="py-16 text-center text-[14px]">
+        <p className="rounded-xl border border-dashed bg-surface/45 px-4 py-16 text-center text-sm">
           No images match your search or filter.
         </p>
       ) : viewMode === "grid" ? (
         <section
           className="grid gap-5 pt-2"
           style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(${thumbnailSizePixels}px, 1fr))`,
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${thumbnailSizePixels}px), 1fr))`,
           }}
         >
           {visibleImages.map((image) => (
@@ -166,7 +169,7 @@ export function GalleryView() {
         </section>
       )}
 
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {selectedImages.length > 0 && (
           <SelectionDock
             selectedCount={selectedImages.length}

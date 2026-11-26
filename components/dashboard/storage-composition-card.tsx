@@ -80,21 +80,21 @@ function CategoryLegendItem({ category, onHover }: CategoryLegendItemProps) {
     <div
       onMouseEnter={() => onHover(category.id)}
       onMouseLeave={() => onHover(null)}
-      className={`group flex cursor-pointer flex-col gap-0.5 rounded-lg border p-2.5 transition-colors hover:border-primary hover:bg-surface-muted ${
+      className={`group flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg border p-2.5 transition-colors hover:border-accent/45 hover:bg-accent/5 motion-reduce:transition-none ${
         isFreeSpace ? "bg-surface-muted sm:col-span-2" : "bg-surface"
       }`}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           <span
-            className="size-2.5 rounded-[2px] border transition-transform group-hover:scale-110"
+            className="size-2.5 shrink-0 rounded-[2px] border motion-safe:transition-transform motion-safe:group-hover:scale-110"
             style={{ backgroundColor: category.color }}
           />
-          <span className="truncate text-xs font-semibold text-foreground">
+          <span title={category.label} className="truncate text-xs font-semibold text-foreground">
             {category.label}
           </span>
         </div>
-        <div className="flex items-baseline gap-2">
+        <div className="flex shrink-0 items-baseline gap-2 tabular-nums">
           {isFreeSpace && (
             <span className="font-mono text-xs font-bold text-foreground">
               {category.gigabytes.toFixed(1)} GB
@@ -106,7 +106,7 @@ function CategoryLegendItem({ category, onHover }: CategoryLegendItemProps) {
         </div>
       </div>
       {!isFreeSpace && (
-        <div className="flex items-baseline justify-between pl-4 pt-0.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 pl-4 pt-0.5">
           <span className="font-mono text-xs font-bold text-foreground">
             {category.gigabytes.toFixed(1)} GB
           </span>
@@ -143,8 +143,8 @@ export function StorageCompositionCard() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-between gap-6 py-2 md:flex-row">
-        <div className="relative flex size-56 shrink-0 items-center justify-center">
+      <div className="flex flex-col items-center justify-between gap-6 py-2 md:flex-row md:flex-wrap">
+        <div className="relative mx-auto flex size-56 shrink-0 items-center justify-center">
           <svg className="size-full -rotate-90" viewBox="0 0 160 160">
             <circle
               cx="80"
@@ -169,7 +169,7 @@ export function StorageCompositionCard() {
                 strokeDasharray={`${arcLength} ${CHART_CIRCUMFERENCE - arcLength}`}
                 strokeDashoffset={-arcStart}
                 style={{ stroke: category.color }}
-                className="cursor-pointer transition-all duration-300 hover:opacity-85"
+                className="cursor-pointer transition-[stroke-width,opacity] duration-200 hover:opacity-85 motion-reduce:transition-none"
                 onMouseEnter={() => setActiveCategoryId(category.id)}
                 onMouseLeave={() => setActiveCategoryId(null)}
               />
@@ -178,7 +178,7 @@ export function StorageCompositionCard() {
           <DonutCenter activeCategory={activeCategory} />
         </div>
 
-        <div className="grid w-full flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid w-full min-w-[min(100%,18rem)] flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
           {storageCategories.map((category) => (
             <CategoryLegendItem
               key={category.id}

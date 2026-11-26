@@ -7,7 +7,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 // Card base shared by both stat cards.
 function StatCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-xl border bg-surface p-3 shadow-sm transition-colors hover:border-border-strong">
+    <div className="flex flex-col justify-between gap-3 rounded-xl border bg-background p-4 shadow-sm">
       {children}
     </div>
   );
@@ -20,11 +20,11 @@ function ImagesProcessedCard() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-xs font-medium text-foreground">Images Processed</span>
-          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900">
             100%
           </span>
         </div>
-        <BadgeCheck className="size-[18px] text-foreground" />
+        <BadgeCheck className="size-[18px] text-emerald-700" />
       </div>
 
       <div className="flex items-center justify-between gap-3 py-1">
@@ -59,15 +59,15 @@ function ImagesProcessedCard() {
               strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={0}
-              style={{ stroke: "var(--primary)" }}
+              className="stroke-emerald-600"
             />
           </svg>
-          <Check className="absolute size-[18px] text-foreground" strokeWidth={3} />
+          <Check className="absolute size-[18px] text-emerald-700" strokeWidth={3} />
         </div>
       </div>
 
       <div className="flex items-center gap-1.5 text-[11px] text-foreground">
-        <span className="size-1.5 rounded-full bg-primary" />
+        <span className="size-1.5 rounded-full bg-emerald-600" />
         <span>100% batch completion · 0 faults</span>
       </div>
     </StatCard>
@@ -85,7 +85,7 @@ function SizeComparisonCard() {
         <PieChart className="size-[18px] text-secondary" />
       </div>
       <div className="flex items-baseline gap-0.5">
-        <span className="text-[32px] font-semibold leading-10 text-foreground">
+        <span className="text-[32px] font-bold leading-10 tabular-nums text-emerald-800">
           {completedJob.compressedMegabytes}
         </span>
         <span className="text-[13px] text-secondary">MB</span>

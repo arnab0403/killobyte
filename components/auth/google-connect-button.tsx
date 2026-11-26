@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import type { DriveConnectionStatus } from "@/lib/drive-types";
 
 type ConnectionState =
@@ -85,15 +86,16 @@ export function GoogleConnectButton() {
     connectionState === "checking" || connectionState === "redirecting";
 
   return (
-    <button
+    <AnimatedButton
       type="button"
       onClick={handleConnectClick}
       disabled={isWaiting}
-      className="ui-button w-full gap-3 py-3 text-[15px] shadow-md disabled:cursor-wait disabled:opacity-90"
+      aria-busy={isWaiting}
+      className="min-h-12 w-full gap-3 py-2 text-center disabled:cursor-wait disabled:opacity-100"
     >
       {isWaiting ? (
         <>
-          <LoaderCircle className="size-5 animate-spin" />
+          <LoaderCircle className="size-5 shrink-0 motion-safe:animate-spin" />
           <span>
             {connectionState === "checking"
               ? "Checking Google Drive..."
@@ -102,17 +104,17 @@ export function GoogleConnectButton() {
         </>
       ) : connectionState === "connected" ? (
         <>
-          <CheckCircle2 className="size-5" />
+          <CheckCircle2 className="size-5 shrink-0" />
           <span>Google Drive connected — Continue</span>
         </>
       ) : (
         <>
-          <span className="flex size-6 items-center justify-center rounded-full bg-white">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white">
             <GoogleLogo />
           </span>
           <span>Continue with Google</span>
         </>
       )}
-    </button>
+    </AnimatedButton>
   );
 }

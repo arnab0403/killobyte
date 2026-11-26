@@ -1,5 +1,6 @@
 import { ChevronsUpDown, Cloud, EllipsisVertical, ShieldCheck, User } from "lucide-react";
 import Link from "next/link";
+import { ProgressFill } from "@/components/motion/progress-fill";
 import {
   driveAccount,
   storageQuotaGigabytes,
@@ -50,24 +51,24 @@ function WorkspaceSwitcher() {
 // Compact gauge showing how much of the Drive quota is used.
 function StorageGauge() {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-surface p-3.5">
+    <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50/75 p-3.5">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-secondary">Storage Utilization</span>
-        <span className="font-mono text-[11px] font-bold text-foreground">
+        <span className="font-mono text-xs font-bold text-amber-900">
           {Math.round(usedPercent)}%
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-        <div
-          className="h-full rounded-full bg-primary"
-          style={{ width: `${usedPercent}%` }}
-        />
-      </div>
+      <ProgressFill
+        label="Drive storage utilization"
+        value={usedPercent}
+        trackClassName="h-1.5 w-full bg-amber-100"
+        fillClassName="bg-amber-600"
+      />
       <div className="flex items-center justify-between font-mono text-[11px] text-secondary">
         <span>
           {usedGigabytes} GB / {storageQuotaGigabytes} GB
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-900">
           Near Full
         </span>
       </div>

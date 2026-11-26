@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, EllipsisVertical, Minimize2, RefreshCw, Zap } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 
 type CompressButtonState = "idle" | "opening";
 
@@ -19,7 +20,7 @@ export function QuickOptimizeCard() {
   }
 
   return (
-    <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-tertiary bg-neutral p-6 text-white shadow-sm lg:col-span-4">
+    <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-tertiary bg-neutral bg-[radial-gradient(ellipse_at_100%_0%,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_72%)] p-6 text-white shadow-sm lg:col-span-4">
       <div className="relative z-10 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <div className="rounded-full border border-white/10 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
@@ -30,7 +31,7 @@ export function QuickOptimizeCard() {
         <h2 className="pt-1 text-2xl font-semibold tracking-tight text-white">
           One-Click Quick Optimize
         </h2>
-        <p className="text-xs leading-relaxed text-white/70">
+        <p className="text-sm leading-relaxed text-white/75">
           <strong className="font-semibold text-white">
             1,420 duplicate &amp; bloated screenshots
           </strong>{" "}
@@ -49,13 +50,14 @@ export function QuickOptimizeCard() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <AnimatedButton
+            variant="plain"
+            aria-busy={buttonState === "opening"}
             onClick={handleCompressClick}
-            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-background px-4 py-2.5 text-xs font-bold text-primary shadow-sm transition-all hover:bg-surface-muted active:scale-[0.98]"
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-background px-3 py-2 text-center text-sm font-bold text-primary shadow-sm transition-colors hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
           >
             <CompressButtonLabel state={buttonState} />
-          </button>
+          </AnimatedButton>
           <button
             type="button"
             aria-label="Quick settings"
@@ -74,8 +76,8 @@ function CompressButtonLabel({ state }: { state: CompressButtonState }) {
   if (state === "opening") {
     return (
       <>
-        <RefreshCw className="size-[18px] animate-spin" />
-        <span>Opening Drive Optimizer...</span>
+        <RefreshCw className="size-[18px] shrink-0 motion-safe:animate-spin" />
+        <span>Opening Optimizer…</span>
       </>
     );
   }

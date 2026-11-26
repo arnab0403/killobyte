@@ -1,4 +1,5 @@
 import { LayoutGrid, List, Square } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import {
   LARGE_IMAGE_THRESHOLD_MEGABYTES,
   MAX_THUMBNAIL_SIZE_PIXELS,
@@ -24,7 +25,7 @@ export function GalleryToolbar({
   onThumbnailSizeChange,
 }: GalleryToolbarProps) {
   return (
-    <div className="mb-2 flex items-center justify-between border-b py-1.5 pb-3 text-[13px] text-secondary">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b py-1.5 pb-3 text-[13px] text-secondary">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -39,7 +40,7 @@ export function GalleryToolbar({
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         {viewMode === "grid" && (
           <div className="flex items-center gap-1.5">
             <Square className="size-[15px]" />
@@ -50,7 +51,7 @@ export function GalleryToolbar({
               max={MAX_THUMBNAIL_SIZE_PIXELS}
               value={thumbnailSizePixels}
               onChange={(event) => onThumbnailSizeChange(Number(event.target.value))}
-              className="h-1 w-16 cursor-pointer border-0 bg-transparent p-0 accent-primary"
+              className="h-1 w-16 cursor-pointer border-0 bg-transparent p-0 accent-accent"
             />
             <Square className="size-[19px]" />
           </div>
@@ -88,18 +89,18 @@ type ViewModeButtonProps = {
 // One half of the grid/list segmented toggle.
 function ViewModeButton({ label, isActive, onClick, children }: ViewModeButtonProps) {
   return (
-    <button
-      type="button"
+    <AnimatedButton
+      variant="icon"
       aria-label={label}
       aria-pressed={isActive}
       onClick={onClick}
-      className={`flex size-7 items-center justify-center rounded-md transition-all ${
+      className={`min-h-9 w-9 rounded-md transition-colors duration-200 motion-reduce:transition-none ${
         isActive
-          ? "bg-background text-foreground shadow-sm"
+          ? "bg-background ui-accent-ink shadow-sm"
           : "hover:text-foreground"
       }`}
     >
       {children}
-    </button>
+    </AnimatedButton>
   );
 }

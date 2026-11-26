@@ -1,4 +1,5 @@
 import { Info, Minimize2, X } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import {
   EXPECTED_SAVINGS_RATIO,
   driveStorage,
@@ -26,41 +27,41 @@ export function StorageBanners({
   return (
     <div className="flex w-full flex-col gap-3">
       {isWarningVisible && (
-        <div className="flex w-full items-center justify-between gap-4 rounded-xl border bg-surface-muted p-3.5 text-foreground">
-          <div className="flex min-w-0 items-center gap-3">
-            <Info className="size-5 shrink-0 text-tertiary" />
-            <span className="truncate text-[14px] font-medium">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/75 p-3 text-amber-950 sm:flex-nowrap sm:gap-4">
+          <div className="flex w-full min-w-0 items-start gap-2 sm:w-auto sm:items-center sm:gap-3">
+            <Info className="size-5 shrink-0 text-amber-800" />
+            <span className="text-sm font-medium leading-5">
               {driveStorage.usedPercent}% of your Drive is used. Compressing
               your large images is the quickest way to free space.
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <AnimatedButton
+              variant="secondary"
               onClick={onSelectLargeImages}
-              className="rounded-lg bg-primary px-3.5 py-1.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-tertiary"
+              className="border-amber-200 px-2 py-1.5 text-center text-xs text-amber-950 sm:px-3"
             >
               Select large images
-            </button>
-            <button
-              type="button"
+            </AnimatedButton>
+            <AnimatedButton
+              variant="icon"
               aria-label="Dismiss"
               onClick={onDismissWarning}
-              className="ml-1 inline-flex items-center justify-center p-1 text-secondary transition-colors hover:text-foreground"
+              className="min-h-8 w-8 text-amber-900"
             >
               <X className="size-4" />
-            </button>
+            </AnimatedButton>
           </div>
         </div>
       )}
 
       {largeImageCount > 0 && (
-        <div className="flex w-full items-center justify-between gap-4 rounded-xl border bg-background p-3.5 shadow-sm">
-          <div className="flex min-w-0 items-center">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border bg-background p-3.5 shadow-sm sm:flex-nowrap sm:gap-4">
+          <div className="flex w-full min-w-0 items-center sm:w-auto">
             <div className="mr-3 flex size-8 shrink-0 items-center justify-center rounded-lg border bg-surface-muted text-foreground">
               <Minimize2 className="size-[18px]" />
             </div>
-            <div className="truncate text-[14px]">
+            <div className="text-sm leading-5">
               <span className="font-bold text-foreground">
                 {largeImageCount} large {largeImageCount === 1 ? "image" : "images"}
               </span>
@@ -72,13 +73,13 @@ export function StorageBanners({
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <AnimatedButton
+            variant="secondary"
             onClick={onSelectLargeImages}
-            className="shrink-0 rounded-lg border px-3.5 py-1.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-surface"
+            className="ml-auto shrink-0 px-3 text-xs"
           >
             Select them
-          </button>
+          </AnimatedButton>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
-import { formatMegabytes, type GalleryImage } from "./gallery-data";
+import { formatMegabytes, isLargeImage, type GalleryImage } from "./gallery-data";
 import { ImageStatusBadge } from "./image-status-badge";
 
 type ImageListRowProps = {
@@ -23,6 +23,8 @@ export function ImageListRow({ image, isSelected, onToggleSelection }: ImageList
     onToggleSelection(image.id, event.shiftKey);
   }
 
+  const badgeStatus = image.status ?? (isLargeImage(image) ? "large" : undefined);
+
   return (
     <div
       role="checkbox"
@@ -31,18 +33,18 @@ export function ImageListRow({ image, isSelected, onToggleSelection }: ImageList
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className={`flex cursor-pointer select-none items-center gap-4 rounded-xl border p-2.5 transition-colors hover:bg-surface ${
-        isSelected ? "border-primary bg-surface" : "bg-background"
+      className={`flex cursor-pointer select-none items-center gap-2 rounded-xl border p-2 transition-colors duration-200 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:gap-4 sm:p-2.5 ${
+        isSelected ? "border-accent/45 bg-accent/5" : "bg-background"
       }`}
     >
       <div
         className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${
-          isSelected ? "border-primary bg-primary text-primary-foreground" : ""
+          isSelected ? "border-transparent ui-accent-selected text-primary-foreground" : ""
         }`}
       >
         {isSelected && <Check className="size-3.5" />}
       </div>
-      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
+      <div className="relative size-9 shrink-0 sm:size-12 overflow-hidden rounded-lg bg-surface-muted">
         <Image
           src={image.thumbnailUrl}
           alt={image.fileName}
@@ -52,14 +54,14 @@ export function ImageListRow({ image, isSelected, onToggleSelection }: ImageList
           className="object-cover"
         />
       </div>
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {image.fileName}
       </span>
-      {image.status && <ImageStatusBadge status={image.status} />}
-      <span className="w-12 shrink-0 text-[12px] font-medium uppercase text-secondary">
+      {badgeStatus && <ImageStatusBadge status={badgeStatus} className="max-w-20 shrink-0 sm:max-w-none" />}
+      <span className="w-8 shrink-0 text-[11px] sm:w-12 sm:text-xs font-medium uppercase text-secondary">
         {image.format}
       </span>
-      <span className="w-20 shrink-0 text-right text-[12px] text-secondary">
+      <span className="shrink-0 text-right text-[11px] tabular-nums sm:w-20 sm:text-xs text-secondary">
         {formatMegabytes(image.sizeMegabytes)}
       </span>
     </div>

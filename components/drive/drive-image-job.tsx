@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { AnimatedButton, AnimatedLink } from "@/components/motion/animated-action";
 import {
   AlertCircle,
   CheckCircle2,
@@ -43,9 +43,9 @@ function ImageResultRow({ result }: { result: DriveImageResult }) {
   }
 
   return (
-    <li className="flex items-center justify-between gap-4 rounded-xl border bg-background p-4">
+    <li className="flex items-center justify-between gap-2.5 rounded-xl sm:gap-4 border bg-background p-3 shadow-sm sm:p-4">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface text-foreground">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ui-accent-ink">
           <ImageIcon className="size-5" />
         </span>
         <div className="min-w-0">
@@ -55,11 +55,13 @@ function ImageResultRow({ result }: { result: DriveImageResult }) {
           </p>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="rounded-full bg-surface-muted px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
-          {result.savingPercent >= 0
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <span className={`rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${
+          result.savingPercent > 0 ? "bg-emerald-100 text-emerald-900" : result.savingPercent < 0 ? "bg-amber-100 text-amber-900" : "bg-surface-muted text-foreground"
+        }`}>
+          {result.savingPercent > 0
             ? `${result.savingPercent.toFixed(1)}% smaller`
-            : `${Math.abs(result.savingPercent).toFixed(1)}% larger`}
+            : result.savingPercent < 0 ? `${Math.abs(result.savingPercent).toFixed(1)}% larger` : "Same size"}
         </span>
         {result.webViewLink && (
           <a
@@ -141,13 +143,13 @@ export function DriveImageJob() {
 
   if (jobState.status === "running") {
     return (
-      <section className="ui-panel mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-6 py-16 text-center">
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <LoaderCircle className="size-8 animate-spin" />
+      <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 rounded-2xl border border-accent/20 bg-accent/5 px-6 py-16 text-center shadow-sm">
+        <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-2xl bg-accent/10 ui-accent-ink">
+          <LoaderCircle className="size-8 motion-safe:animate-spin" />
         </span>
         <div>
           <h1 className="text-2xl font-semibold">Optimizing your Drive images</h1>
-          <p className="mt-2 max-w-lg text-sm leading-6">
+          <p role="status" className="mt-2 max-w-lg text-sm leading-6">
             Images are being downloaded, converted to optimized JPEGs, and synced to
             your managed Drive folder. Keep this page open until the job finishes.
           </p>
@@ -163,7 +165,7 @@ export function DriveImageJob() {
   if (jobState.status === "error") {
     const needsConnection = jobState.statusCode === 401;
     return (
-      <section className="ui-panel mx-auto flex w-full max-w-2xl flex-col items-center gap-5 px-6 py-14 text-center">
+      <section className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-14 text-center shadow-sm">
         <span className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
           <AlertCircle className="size-7" />
         </span>
@@ -171,56 +173,57 @@ export function DriveImageJob() {
           <h1 className="text-2xl font-semibold">
             {needsConnection ? "Connect Google Drive first" : "Optimization paused"}
           </h1>
-          <p className="mt-2 text-sm leading-6">{jobState.error.message}</p>
+          <p role="alert" className="mt-2 text-sm leading-6">{jobState.error.message}</p>
         </div>
         {needsConnection ? (
-          <Link
-            href="/api/drive/connect"
-            className="ui-button gap-2"
-          >
+          <AnimatedLink href="/api/drive/connect">
             <HardDrive className="size-4" />
             Connect Google Drive
-          </Link>
+          </AnimatedLink>
         ) : (
-          <button type="button" onClick={retryJob} className="ui-button gap-2">
+          <AnimatedButton onClick={retryJob}>
             <RefreshCw className="size-4" />
             Try again
-          </button>
+          </AnimatedButton>
         )}
       </section>
     );
   }
 
   const { data } = jobState;
+  const completionTone = data.failed > 0 ? "amber" : data.succeeded > 0 ? "emerald" : "neutral";
+  const CompletionIcon = data.failed > 0 ? AlertCircle : data.succeeded > 0 ? CheckCircle2 : ImageIcon;
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="ui-panel flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-5 rounded-2xl border bg-background p-4 shadow-sm sm:p-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <CheckCircle2 className="size-6" />
+          <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
+            completionTone === "amber" ? "bg-amber-100 text-amber-900" : completionTone === "emerald" ? "bg-emerald-100 text-emerald-900" : "bg-surface text-secondary"
+          }`}>
+            <CompletionIcon aria-hidden="true" className="size-6" />
           </span>
           <div>
             <h1 className="text-2xl font-semibold">Drive optimization complete</h1>
-            <p className="mt-1 text-sm">
-              {data.succeeded}/{data.total} images were optimized and synced to the
+            <p className="mt-1 text-sm leading-6">
+              <strong className="font-semibold tabular-nums text-foreground">{data.succeeded}/{data.total}</strong> images were optimized and synced to the
               Google Drive “{data.outputFolder?.name ?? "optimise"}” folder.
             </p>
           </div>
         </div>
-        <button
-          type="button"
+        <AnimatedButton
+          variant="secondary"
           onClick={retryJob}
-          className="ui-button ui-button-secondary shrink-0 gap-2"
+          className="shrink-0 self-start md:self-auto"
         >
           <RefreshCw className="size-4" />
           Run again
-        </button>
+        </AnimatedButton>
       </div>
 
       {data.results.length > 0 ? (
         <ul className="flex flex-col gap-3">{data.results.map(renderImageResult)}</ul>
       ) : (
-        <div className="ui-panel py-14 text-center">
+        <div className="rounded-2xl border border-dashed bg-surface/45 px-4 py-14 text-center">
           <ImageIcon className="mx-auto size-8 text-secondary" />
           <h2 className="mt-4 text-lg font-semibold">No images found</h2>
           <p className="mt-1 text-sm">There are no eligible Drive images to process.</p>

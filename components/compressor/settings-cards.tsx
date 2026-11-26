@@ -1,4 +1,5 @@
 import { BadgeCheck } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import { CardHeading, CompressorCard } from "./compressor-card";
 import {
   CODECS,
@@ -29,28 +30,29 @@ export function PresetCard({ selectedPresetId, onSelectPreset }: PresetCardProps
           const isSelected = preset.id === selectedPresetId;
 
           return (
-            <button
+            <AnimatedButton
+              variant="plain"
               key={preset.id}
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectPreset(preset.id)}
-              className={`rounded px-1 py-2 text-center transition-all ${
+              className={`rounded-md border border-transparent px-1 py-2 text-center transition-colors duration-200 motion-reduce:transition-none ${
                 isSelected
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-secondary hover:text-foreground"
+                  ? "border-accent/30 bg-accent/10 ui-accent-ink shadow-sm"
+                  : "text-secondary hover:bg-background hover:text-foreground"
               }`}
             >
               <span className="block text-[13px] font-medium leading-tight">
                 {preset.label}
               </span>
               <span
-                className={`mt-0.5 block text-[11px] ${
-                  isSelected ? "text-white/70" : "opacity-70"
+                className={`mt-0.5 block text-[10px] sm:text-[11px] ${
+                  isSelected ? "text-current" : "text-secondary"
                 }`}
               >
                 {preset.caption}
               </span>
-            </button>
+            </AnimatedButton>
           );
         })}
       </div>
@@ -75,10 +77,10 @@ export function CodecCard({ selectedCodecId, onSelectCodec }: CodecCardProps) {
           return (
             <label
               key={codec.id}
-              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2 transition-all ${
+              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 transition-colors duration-200 motion-reduce:transition-none ${
                 isSelected
-                  ? "border-primary bg-surface-muted"
-                  : "bg-surface hover:bg-surface-muted"
+                  ? "border-accent/45 bg-accent/5"
+                  : "bg-background hover:bg-surface"
               }`}
             >
               <input
@@ -87,28 +89,28 @@ export function CodecCard({ selectedCodecId, onSelectCodec }: CodecCardProps) {
                 value={codec.id}
                 checked={isSelected}
                 onChange={() => onSelectCodec(codec.id)}
-                className="mt-1 size-4 cursor-pointer accent-primary"
+                className="mt-1 size-4 cursor-pointer accent-accent"
               />
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                   <span
-                    className={`text-[13px] text-foreground ${
+                    className={`text-sm text-foreground ${
                       isSelected ? "font-semibold" : "font-medium"
                     }`}
                   >
                     {codec.label}
                   </span>
                   <span
-                    className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] ${
+                    className={`max-w-full rounded px-2 py-0.5 font-mono text-[11px] ${
                       isSelected
-                        ? "bg-primary font-medium text-primary-foreground"
+                        ? "bg-accent/10 font-semibold ui-accent-ink"
                         : "text-secondary"
                     }`}
                   >
                     {codec.badge}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs">{codec.description}</p>
+                <p className="mt-0.5 text-sm leading-5">{codec.description}</p>
               </div>
             </label>
           );
@@ -137,8 +139,8 @@ export function QualityCard({ quality, fidelityPercent, onQualityChange }: Quali
             Butteraugli Psychoacoustic Metric
           </span>
         </div>
-        <div className="flex items-baseline gap-1 rounded border bg-surface-muted px-2.5 py-1">
-          <span className="font-mono text-[13px] font-bold text-foreground">
+        <div className="flex items-baseline gap-1 rounded-md border border-accent/20 bg-accent/10 px-2.5 py-1">
+          <span className="font-mono text-sm font-bold ui-accent-ink">
             {quality}
           </span>
           <span className="font-mono text-[11px] text-secondary">%</span>
@@ -153,9 +155,9 @@ export function QualityCard({ quality, fidelityPercent, onQualityChange }: Quali
           max={MAX_QUALITY}
           value={quality}
           onChange={(event) => onQualityChange(Number(event.target.value))}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full border-0 bg-surface-muted p-0 accent-primary"
+          className="h-5 w-full cursor-pointer border-0 bg-transparent p-0 accent-accent"
         />
-        <div className="flex items-center justify-between px-0.5 font-mono text-[11px] text-secondary">
+        <div className="flex items-center justify-between gap-2 px-0.5 font-mono text-[11px] text-secondary">
           <span>Q{MIN_QUALITY} (Max Ratio)</span>
           <span className="font-semibold text-foreground">
             Lossless Threshold (80-85%)

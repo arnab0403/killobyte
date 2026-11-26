@@ -10,7 +10,7 @@ export function LandingCard({ children, className }: LandingCardProps) {
   return (
     <div
       className={cn(
-        "flex h-full flex-col justify-between rounded-xl border bg-background p-6 shadow-sm",
+        "flex h-full flex-col justify-between rounded-xl border bg-background p-5 shadow-[0_4px_16px_rgba(17,17,17,0.04)] md:p-6",
         className,
       )}
     >

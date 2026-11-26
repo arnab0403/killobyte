@@ -19,7 +19,7 @@ function RowActionButton({
       type="button"
       title={label}
       aria-label={label}
-      className="flex size-7 items-center justify-center rounded text-secondary transition-colors hover:bg-surface-muted hover:text-foreground"
+      className="flex size-7 items-center justify-center rounded-md text-secondary transition-colors hover:bg-accent/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
     >
       {children}
     </button>
@@ -29,8 +29,8 @@ function RowActionButton({
 // One processed file: name, conversion, sizes, savings, similarity score, and actions.
 function ResultRow({ file }: { file: ProcessedFile }) {
   return (
-    <tr className="group transition-colors hover:bg-surface">
-      <td className="px-3 py-1.5">
+    <tr className="group transition-colors even:bg-surface/30 hover:bg-accent/5 motion-reduce:transition-none">
+      <td className="px-3 py-2.5">
         <div className="flex items-center gap-1.5">
           <ImageIcon className="size-[18px] text-[var(--border-strong)] transition-colors group-hover:text-foreground" />
           <div className="flex flex-col">
@@ -41,18 +41,18 @@ function ResultRow({ file }: { file: ProcessedFile }) {
           </div>
         </div>
       </td>
-      <td className="px-3 py-1.5">
+      <td className="px-3 py-2.5">
         <span className="rounded border bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
           {file.conversion}
         </span>
       </td>
-      <td className="px-3 py-1.5 text-right font-mono text-[11px] text-secondary">
+      <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums text-secondary">
         {file.originalMegabytes.toFixed(1)} MB
       </td>
-      <td className="px-3 py-1.5 text-right font-mono text-[11px] font-semibold text-foreground">
+      <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums font-semibold text-foreground">
         {file.compressedMegabytes.toFixed(2)} MB
       </td>
-      <td className="px-3 py-1.5 text-right font-mono text-[11px] font-bold text-foreground">
+      <td className="px-3 py-1.5 text-right font-mono text-xs font-bold tabular-nums text-emerald-800">
         -{getSavingsPercent(file).toFixed(1)}%
       </td>
       <td className="px-3 py-1.5 text-center">
@@ -95,11 +95,11 @@ export function JobResultsTable() {
           <span className="text-[15px] font-semibold text-foreground">
             Batch Details ({completedJob.fileCount} Files)
           </span>
-          <span className="rounded-full border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900">
             All Clean
           </span>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-secondary">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary">
           <div className="flex cursor-pointer items-center gap-1.5 rounded-lg border bg-surface px-2.5 py-1 transition-colors hover:bg-surface-muted">
             <ListFilter className="size-4" />
             <span>Filter: All formats</span>
@@ -112,7 +112,7 @@ export function JobResultsTable() {
       </div>
 
       <div className="w-full overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b bg-surface text-xs text-secondary">
               {COLUMN_HEADINGS.map(({ label, align }) => (

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
-import { formatMegabytes, type GalleryImage } from "./gallery-data";
+import { formatMegabytes, isLargeImage, type GalleryImage } from "./gallery-data";
 import { ImageStatusBadge } from "./image-status-badge";
 
 type ImageCardProps = {
@@ -23,6 +23,8 @@ export function ImageCard({ image, isSelected, onToggleSelection }: ImageCardPro
     onToggleSelection(image.id, event.shiftKey);
   }
 
+  const badgeStatus = image.status ?? (isLargeImage(image) ? "large" : undefined);
+
   return (
     <div
       role="checkbox"
@@ -31,11 +33,11 @@ export function ImageCard({ image, isSelected, onToggleSelection }: ImageCardPro
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className="group flex cursor-pointer select-none flex-col gap-2"
+      className="group flex min-w-0 cursor-pointer select-none flex-col gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
     >
       <div
-        className={`relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-muted transition-transform duration-200 ${
-          isSelected ? "ring-[3px] ring-primary" : ""
+        className={`relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-muted transition-shadow duration-200 motion-reduce:transition-none ${
+          isSelected ? "ring-2 ring-accent ring-offset-2" : "shadow-sm group-hover:shadow-md"
         }`}
       >
         <Image
@@ -44,29 +46,29 @@ export function ImageCard({ image, isSelected, onToggleSelection }: ImageCardPro
           fill
           unoptimized
           draggable={false}
-          className="object-cover"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.025]"
         />
         <div
-          className={`absolute left-2.5 top-2.5 z-10 flex size-6 items-center justify-center rounded-md text-white transition-opacity ${
+          className={`absolute left-2.5 top-2.5 z-10 flex size-6 items-center justify-center rounded-md text-white transition-opacity motion-reduce:transition-none ${
             isSelected
-              ? "bg-primary shadow-sm"
-              : "bg-black/40 opacity-0 group-hover:opacity-100"
+              ? "ui-accent-selected shadow-sm"
+              : "bg-black/65 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           }`}
         >
           <Check className="size-4" />
         </div>
-        {image.status && (
+        {badgeStatus && (
           <ImageStatusBadge
-            status={image.status}
+            status={badgeStatus}
             className="absolute bottom-2 left-2 z-10"
           />
         )}
       </div>
       <div className="flex items-center justify-between px-0.5">
-        <span className="truncate pr-2 text-[13px] font-medium">
+        <span className="truncate pr-2 text-sm font-medium">
           {image.fileName}
         </span>
-        <span className="shrink-0 text-[12px] font-normal text-secondary">
+        <span className="shrink-0 text-xs font-medium tabular-nums text-secondary">
           {formatMegabytes(image.sizeMegabytes)}
         </span>
       </div>

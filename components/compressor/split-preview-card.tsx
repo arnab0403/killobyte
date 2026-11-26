@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatedButton } from "@/components/motion/animated-action";
 import Image from "next/image";
 import { GitCompare, GripVertical, SlidersHorizontal, ZoomIn } from "lucide-react";
 import { useSplitPosition } from "@/lib/use-split-position";
@@ -16,8 +18,16 @@ type SplitPreviewCardProps = {
 
 // Magnified detail box shown in the corner while the loupe is on.
 function PixelLoupe() {
+  const reduceMotion = useReducedMotion();
+
   return (
-    <div className="pointer-events-none absolute bottom-4 right-4 z-20 size-44 overflow-hidden rounded-xl border bg-background shadow-xl">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.16 }}
+      className="pointer-events-none absolute bottom-4 right-4 z-20 size-36 overflow-hidden rounded-xl border bg-background shadow-xl sm:size-44"
+    >
       <div className="absolute inset-0 overflow-hidden">
         <Image
           src={sampleImage.url}
@@ -34,11 +44,11 @@ function PixelLoupe() {
       <div className="absolute left-2 top-1 rounded border bg-background px-1 font-mono text-[11px] font-medium text-foreground">
         Pristine Edges
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-// Dark info chip pinned to a corner of the preview.
+// Reuses the preview label layout with distinct original and optimized tones.
 function PreviewLabel({
   title,
   detail,
@@ -54,15 +64,17 @@ function PreviewLabel({
 
   return (
     <div
-      className={`pointer-events-none absolute top-4 z-10 flex flex-col gap-0.5 rounded-lg border border-white/10 bg-neutral/90 px-3 py-1.5 text-white shadow-sm backdrop-blur-md ${
-        isRight ? "right-4 text-right" : "left-4"
+      className={`pointer-events-none absolute top-2 z-10 flex max-w-[calc(50%-0.75rem)] flex-col gap-0.5 rounded-lg border px-2 py-1.5 shadow-sm backdrop-blur-md sm:top-4 sm:max-w-[calc(50%-1.25rem)] sm:px-3 ${
+        isRight
+          ? "right-2 bg-background/95 text-right text-foreground sm:right-4"
+          : "left-2 border-emerald-200 bg-emerald-50/95 text-emerald-950 sm:left-4"
       }`}
     >
       <div className={`flex items-center gap-1.5 ${isRight ? "justify-end" : ""}`}>
-        <span className="size-2 rounded-full bg-white" />
-        <span className="text-[13px] font-semibold tracking-wide">{title}</span>
+        <span className="size-1.5 rounded-full bg-current" />
+        <span className="text-[11px] font-semibold tracking-wide sm:text-[13px]">{title}</span>
       </div>
-      <div className="font-mono text-[11px] text-white/80">{detail}</div>
+      <div className="font-mono text-[11px]">{detail}</div>
       {extra}
     </div>
   );
@@ -91,26 +103,26 @@ export function SplitPreviewCard({
           <span className="rounded border bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-foreground">
             {sampleImage.fileName}
           </span>
-          <button
-            type="button"
+          <AnimatedButton
+            variant="plain"
             aria-pressed={isLoupeOn}
             onClick={() => setIsLoupeOn((isOn) => !isOn)}
-            className={`flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+            className={`flex items-center gap-1 rounded border px-2 py-1.5 text-xs font-medium transition-colors duration-200 motion-reduce:transition-none ${
               isLoupeOn
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-accent/35 bg-accent/10 ui-accent-ink"
                 : "bg-surface-muted text-foreground hover:bg-surface-muted/70"
             }`}
           >
             <ZoomIn className="size-3.5" />
             <span>3x Pixel Loupe</span>
-          </button>
+          </AnimatedButton>
         </div>
       </div>
 
       <div
         {...containerProps}
         aria-label="Original and optimized split position"
-        className={`relative h-[520px] w-full touch-none select-none overflow-hidden rounded-xl border bg-surface-muted ${
+        className={`relative h-80 w-full touch-none select-none overflow-hidden rounded-xl border bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:h-[520px] ${
           isDragging ? "cursor-grabbing" : "cursor-col-resize"
         }`}
       >
@@ -128,7 +140,7 @@ export function SplitPreviewCard({
           title="ORIGINAL"
           detail={`${sampleImage.originalMegabytes} MB · JPEG (100%)`}
           extra={
-            <div className="font-mono text-[11px] text-white/60">
+            <div className="font-mono text-[11px] text-secondary">
               {sampleImage.dimensions}
             </div>
           }
@@ -152,7 +164,7 @@ export function SplitPreviewCard({
             title="OPTIMIZED"
             detail={`${optimizedMegabytes.toFixed(1)} MB · ${previewName} (${quality}%)`}
             extra={
-              <div className="mt-0.5 inline-block self-start rounded bg-white/20 px-1 font-mono text-[11px] font-bold">
+              <div className="mt-0.5 inline-block self-start rounded bg-emerald-100 px-1 text-emerald-900 font-mono text-[11px] font-bold">
                 -{reductionPercent.toFixed(1)}% smaller
               </div>
             }
@@ -164,15 +176,17 @@ export function SplitPreviewCard({
           className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
           style={{ left: `${splitPercent}%` }}
         >
-          <div className="absolute top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-primary text-primary-foreground shadow-xl">
+          <div className="absolute top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-accent/30 bg-background ui-accent-ink shadow-xl">
             <GripVertical className="size-4" />
           </div>
         </div>
 
-        {isLoupeOn && <PixelLoupe />}
+        <AnimatePresence initial={false}>
+          {isLoupeOn && <PixelLoupe />}
+        </AnimatePresence>
       </div>
 
-      <div className="flex items-center justify-between pt-1.5 text-xs text-secondary">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-xs text-secondary">
         <span className="flex items-center gap-1">
           <SlidersHorizontal className="size-3.5" />
           Slide the divider horizontally to audit edge contrast and fine details

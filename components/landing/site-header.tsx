@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnimatedLink } from "@/components/motion/animated-action";
 import { HardDrive, User } from "lucide-react";
 
 // Brand mark and wordmark shown at the left of the header and in the footer.
@@ -25,7 +26,7 @@ export function BrandLogo({ size = "md" }: { size?: "md" | "sm" }) {
 export function SiteHeader() {
   return (
     <header className="fixed top-0 z-50 w-full border-b bg-background/80 backdrop-blur-xl">
-      <div className="flex h-16 w-full items-center justify-between px-6 md:px-[20%]">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 md:px-8">
         <div className="flex items-center gap-6">
           <BrandLogo />
           <nav className="hidden items-center gap-6 text-sm md:flex">
@@ -48,12 +49,12 @@ export function SiteHeader() {
           >
             Sign in
           </Link>
-          <Link
+          <AnimatedLink
             href="/connect"
-            className="ui-button hidden !min-h-9 !px-3 !py-2 text-sm shadow-sm sm:inline-flex"
+            className="hidden min-h-9 px-3 py-2 sm:inline-flex"
           >
             Connect Google Drive
-          </Link>
+          </AnimatedLink>
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <User className="size-4" />
           </span>

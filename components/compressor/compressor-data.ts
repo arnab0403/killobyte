@@ -9,7 +9,7 @@ export const PRESETS: {
   caption: string;
   quality: number;
 }[] = [
-  { id: "balanced", label: "Balanced", caption: "Recommended", quality: 82 },
+  { id: "balanced", label: "Balanced", caption: "Default", quality: 82 },
   { id: "max", label: "Max Save", caption: "Highest Ratio", quality: 68 },
   { id: "lossless", label: "Archive", caption: "True Lossless", quality: 100 },
 ];

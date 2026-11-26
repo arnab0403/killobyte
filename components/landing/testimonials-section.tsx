@@ -29,7 +29,7 @@ const TESTIMONIALS = [
 // Customer quotes that build trust with photographers and privacy-minded users.
 export function TestimonialsSection() {
   return (
-    <section className="w-full bg-background px-6 py-24 md:px-[20%] md:py-40">
+    <section className="w-full bg-background px-6 py-16 md:px-[8%] md:py-28">
       <div className="mx-auto max-w-6xl">
         <RiseIn revealOnScroll className="mb-8 text-center">
           <SectionEyebrow>Zero-Compromise Trust</SectionEyebrow>
@@ -51,7 +51,7 @@ export function TestimonialsSection() {
                 “{testimonial.quote}”
               </p>
               <div className="mt-6 flex items-center gap-2">
-                <div className="flex size-8 items-center justify-center rounded-full border bg-surface-muted text-[13px] font-semibold text-foreground">
+                <div className="flex size-8 items-center justify-center rounded-full border border-accent/15 bg-accent/10 text-[13px] font-semibold ui-accent-ink">
                   {testimonial.initials}
                 </div>
                 <div>

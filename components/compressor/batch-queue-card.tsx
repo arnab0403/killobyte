@@ -9,8 +9,8 @@ export function BatchQueueCard() {
   const hiddenFileCount = batch.assetCount - 1 - QUEUED_PLACEHOLDER_NUMBERS.length;
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border bg-background p-3">
-      <div className="flex items-center justify-between">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background p-3 shadow-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <span className="text-[13px] font-medium text-foreground">
           Batch Queue Preview ({batch.assetCount} Items)
         </span>
@@ -19,7 +19,7 @@ export function BatchQueueCard() {
         </span>
       </div>
       <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-        <div className="relative size-14 shrink-0 overflow-hidden rounded-lg ring-2 ring-primary">
+        <div className="relative size-14 shrink-0 overflow-hidden rounded-lg ring-2 ring-accent">
           <Image
             src={sampleImage.url}
             alt="Active file thumbnail"
@@ -27,7 +27,7 @@ export function BatchQueueCard() {
             unoptimized
             className="object-cover"
           />
-          <span className="absolute inset-x-0 bottom-0 bg-primary text-center font-mono text-[9px] font-semibold leading-3 text-primary-foreground">
+          <span className="ui-accent-selected absolute inset-x-0 bottom-0 text-center font-mono text-[9px] font-semibold leading-3 text-primary-foreground">
             ACTIVE
           </span>
         </div>

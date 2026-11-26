@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { AnimatedButton, AnimatedLink } from "@/components/motion/animated-action";
 import { ArrowRight, Check, Download, FolderArchive } from "lucide-react";
 import { buildAuditCsv, completedJob, processedFiles } from "./activity-data";
 
@@ -44,14 +44,14 @@ export function JobHeaderActions() {
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-      <button
-        type="button"
+      <AnimatedButton
+        variant="secondary"
         onClick={handleExportClick}
-        className="flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:bg-surface"
+        className="min-w-41 gap-1.5"
       >
         {hasExported ? (
           <>
-            <Check className="size-4" />
+            <Check className="size-4 text-emerald-700" />
             <span className="font-medium">Exported {AUDIT_FILE_NAME}</span>
           </>
         ) : (
@@ -60,7 +60,7 @@ export function JobHeaderActions() {
             Export Audit (CSV)
           </>
         )}
-      </button>
+      </AnimatedButton>
       <button
         type="button"
         className="flex h-9 items-center gap-1.5 rounded-lg border bg-background px-3.5 text-[13px] font-semibold text-foreground shadow-sm transition-colors hover:bg-surface"
@@ -68,10 +68,10 @@ export function JobHeaderActions() {
         <FolderArchive className="size-4 text-secondary" />
         Download All .ZIP
       </button>
-      <Link href="/gallery" className="ui-button h-9 min-h-0 gap-1.5 px-4 py-0 text-[13px] shadow-sm">
+      <AnimatedLink href="/gallery" className="group gap-1.5">
         <span>View Drive Gallery</span>
-        <ArrowRight className="size-4" />
-      </Link>
+        <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+      </AnimatedLink>
     </div>
   );
 }

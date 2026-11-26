@@ -50,9 +50,9 @@ function QueueRow({ file, finishedFiles }: { file: SampleFile; finishedFiles: nu
 
   return (
     <tr
-      className={`group transition-colors hover:bg-surface ${
-        status === "active" ? "bg-surface/50" : ""
-      } ${status === "queued" ? "opacity-75" : ""}`}
+      className={`group transition-colors hover:bg-surface motion-reduce:transition-none ${
+        status === "active" ? "bg-accent/5" : ""
+      } ${status === "queued" ? "text-secondary" : ""}`}
     >
       <td className="px-3 py-2">
         <div className="flex items-center gap-2">
@@ -68,15 +68,15 @@ function QueueRow({ file, finishedFiles }: { file: SampleFile; finishedFiles: nu
 
       <td className="px-3 py-2">
         {status === "completed" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-            <span className="size-1.5 rounded-full bg-primary" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+            <span className="size-1.5 rounded-full bg-emerald-600" />
             Completed
           </span>
         )}
         {status === "active" && (
           <div className="flex items-center gap-1.5">
-            <LoaderCircle className="size-4 animate-spin text-foreground" />
-            <span className="font-mono text-[11px] font-medium text-foreground">
+            <LoaderCircle className="size-4 shrink-0 text-accent" />
+            <span className="text-xs font-medium ui-accent-ink">
               {getStageLabel(progressFraction)}
             </span>
           </div>
@@ -110,14 +110,14 @@ function QueueRow({ file, finishedFiles }: { file: SampleFile; finishedFiles: nu
 
       <td className="px-3 py-2">
         {status === "completed" && (
-          <span className="inline-flex items-center rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+          <span className="inline-flex items-center rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-900">
             -{savedPercent.toFixed(1)}%
           </span>
         )}
         {status === "active" && (
           <div className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-muted">
             <div
-              className="h-full bg-primary"
+              className="h-full bg-accent"
               style={{ width: `${progressFraction * 100}%` }}
             />
           </div>
@@ -160,13 +160,13 @@ export function QueueTableCard({ snapshot }: QueueTableCardProps) {
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border bg-background shadow-sm">
       <div className="flex flex-col justify-between gap-2 p-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-1">
           {filterTabs.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveFilter(id)}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none ${
                 id === activeFilter
                   ? "bg-primary text-primary-foreground"
                   : "bg-surface-muted text-secondary hover:bg-border"
@@ -185,8 +185,8 @@ export function QueueTableCard({ snapshot }: QueueTableCardProps) {
               onChange={(event) => setIsAutoSyncOn(event.target.checked)}
               className="peer sr-only"
             />
-            <span className="h-4 w-8 rounded-full bg-border transition-colors peer-checked:bg-primary" />
-            <span className="absolute left-0.5 size-3 rounded-full bg-background shadow-sm transition-transform peer-checked:translate-x-4" />
+            <span className="h-4 w-8 rounded-full bg-border transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
+            <span className="absolute left-0.5 size-3 rounded-full bg-background shadow-sm transition-transform peer-checked:translate-x-4 motion-reduce:transition-none" />
           </span>
         </label>
       </div>

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, HardDrive } from "lucide-react";
 import { RiseIn } from "@/components/motion/rise-in";
 import { GoogleConnectButton } from "./google-connect-button";
 import { PermissionList } from "./permission-list";
+import { AnimatedLink } from "@/components/motion/animated-action";
 
 // Right side of the connect page: sign in with Google, permissions summary, and a no-sign-up option.
 export function ConnectCard() {
@@ -58,13 +59,14 @@ export function ConnectCard() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <Link
+          <AnimatedLink
             href="/#drag-drop-zone"
-            className="ui-button ui-button-secondary w-full gap-2 bg-background text-[13px]"
+            variant="secondary"
+            className="group w-full text-center"
           >
             Compress local images without signing in
-            <ArrowRight className="size-4" />
-          </Link>
+            <ArrowRight className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </AnimatedLink>
         </RiseIn>
       </div>
     </div>

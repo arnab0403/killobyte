@@ -32,7 +32,7 @@ export function BatchProgressView() {
         isComplete={snapshot.isComplete}
         onTogglePause={togglePause}
       />
-      <ProgressTelemetryCard snapshot={snapshot} elapsedMs={elapsedMs} />
+      <ProgressTelemetryCard snapshot={snapshot} elapsedMs={elapsedMs} isPaused={isPaused} />
       <QueueTableCard snapshot={snapshot} />
     </div>
   );

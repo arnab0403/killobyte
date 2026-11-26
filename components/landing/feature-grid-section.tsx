@@ -22,11 +22,13 @@ function FeatureCardHeader({ icon: Icon, badge, title, description }: FeatureCar
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <Icon className="size-6 text-foreground" />
+        <span className="flex size-10 items-center justify-center rounded-lg bg-accent/10 ui-accent-ink">
+          <Icon className="size-5" />
+        </span>
         <CodeChip>{badge}</CodeChip>
       </div>
       <h3 className="mb-1 text-[15px] font-medium">{title}</h3>
-      <p className="text-[13px] leading-5">{description}</p>
+      <p className="text-sm leading-6">{description}</p>
     </div>
   );
 }
@@ -55,7 +57,7 @@ function MetricRow({ label, value }: { label: string; value: string }) {
 // Product capability overview laid out as a bento grid.
 export function FeatureGridSection() {
   return (
-    <section className="w-full bg-background px-6 py-24 md:px-[20%] md:py-40">
+    <section className="w-full bg-background px-6 py-16 md:px-[8%] md:py-28">
       <div className="mx-auto max-w-6xl">
         <RiseIn revealOnScroll className="mb-12 flex flex-col items-center text-center">
           <SectionEyebrow className="mb-1">Utility Engine Spec</SectionEyebrow>
@@ -86,7 +88,7 @@ export function FeatureGridSection() {
           </LandingCard>
           </RiseIn>
 
-          <RiseIn revealOnScroll className="h-full" delaySeconds={1*0.12}>
+          <RiseIn revealOnScroll className="h-full" delaySeconds={0.05}>
           <LandingCard>
             <FeatureCardHeader
               icon={WandSparkles}
@@ -100,7 +102,7 @@ export function FeatureGridSection() {
           </LandingCard>
           </RiseIn>
 
-          <RiseIn revealOnScroll className="h-full" delaySeconds={2*0.12}>
+          <RiseIn revealOnScroll className="h-full" delaySeconds={0.1}>
           <LandingCard>
             <FeatureCardHeader
               icon={Calculator}

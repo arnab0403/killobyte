@@ -1,23 +1,28 @@
 import type { ImageStatus } from "./gallery-data";
 
-const STATUS_LABELS: Record<ImageStatus, string> = {
-  compressed: "Compressed",
-  duplicate: "Possible duplicate",
+type BadgeStatus = ImageStatus | "large";
+
+const BADGE_TREATMENTS: Record<BadgeStatus, { label: string; tone: string }> = {
+  compressed: { label: "Compressed", tone: "border-emerald-200 bg-emerald-50 text-emerald-900" },
+  duplicate: { label: "Possible duplicate", tone: "border-amber-200 bg-amber-50 text-amber-950" },
+  large: { label: "Large file", tone: "border-accent/20 bg-[#efedff] ui-accent-ink" },
 };
 
-// Small dark pill that labels an image as compressed or a possible duplicate.
+// Distinguishes compression results, possible duplicates, and large files with readable badges.
 export function ImageStatusBadge({
   status,
   className = "",
 }: {
-  status: ImageStatus;
+  status: BadgeStatus;
   className?: string;
 }) {
+  const { label, tone } = BADGE_TREATMENTS[status];
+
   return (
     <span
-      className={`rounded-md border border-secondary bg-neutral/85 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md ${className}`}
+      className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold leading-tight ${tone} ${className}`}
     >
-      {STATUS_LABELS[status]}
+      {label}
     </span>
   );
 }

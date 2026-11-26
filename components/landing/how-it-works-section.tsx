@@ -29,7 +29,7 @@ const ARCHITECTURE_STEPS = [
 // Explains the three-step zero-knowledge architecture that keeps media on the device.
 export function HowItWorksSection() {
   return (
-    <section className="w-full border-y bg-surface px-6 py-24 md:px-[20%] md:py-40">
+    <section className="w-full border-y bg-surface px-6 py-16 md:px-[8%] md:py-28">
       <div className="mx-auto max-w-6xl">
         <RiseIn
           revealOnScroll
@@ -41,7 +41,7 @@ export function HowItWorksSection() {
               How Killobyte works without touching your privacy
             </h2>
           </div>
-          <p className="max-w-md text-[13px] leading-5">
+          <p className="max-w-md text-sm leading-6">
             Traditional compression services ingest your personal media into
             external servers. Killobyte runs entirely inside your browser via
             compiled C++ and Rust engines.
@@ -50,10 +50,10 @@ export function HowItWorksSection() {
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {ARCHITECTURE_STEPS.map((step, index) => (
-            <RiseIn key={step.number} revealOnScroll className="h-full" delaySeconds={index * 0.12}>
+            <RiseIn key={step.number} revealOnScroll className="h-full" delaySeconds={index * 0.05}>
             <LandingCard>
               <div>
-                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border bg-surface-muted font-mono text-[11px] font-bold text-foreground">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-accent/15 bg-accent/10 font-mono text-xs font-bold ui-accent-ink">
                   {step.number}
                 </div>
                 <h3 className="mb-1 text-lg">{step.title}</h3>

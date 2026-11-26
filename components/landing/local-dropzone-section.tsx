@@ -55,11 +55,11 @@ export function LocalDropzoneSection() {
   return (
     <section
       id="drag-drop-zone"
-      className="w-full border-y bg-surface px-6 py-24 md:px-[20%] md:py-40"
+      className="w-full border-y bg-surface px-6 py-16 md:px-[8%] md:py-28"
     >
       <RiseIn
         revealOnScroll
-        className="mx-auto max-w-4xl rounded-xl border bg-background p-8 shadow-sm md:py-14"
+        className="mx-auto max-w-4xl rounded-xl border bg-background p-4 shadow-sm sm:p-8 md:py-12"
       >
         <div className="mb-6 text-center">
           <SectionEyebrow>Immediate Local Test</SectionEyebrow>
@@ -80,12 +80,12 @@ export function LocalDropzoneSection() {
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--border-strong)] p-12 text-center transition-colors hover:bg-surface-muted ${
-            isDragActive ? "bg-surface-muted" : "bg-surface"
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-9 text-center transition-colors duration-200 hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none ${
+            isDragActive ? "border-accent bg-accent/10" : "border-accent/35 bg-surface/55"
           }`}
         >
-          <div className="mb-2 flex size-12 items-center justify-center rounded-full border bg-background shadow-sm">
-            <CloudUpload className="size-6 text-foreground" />
+          <div className="mb-2 flex size-12 items-center justify-center rounded-full border border-accent/15 bg-accent/10">
+            <CloudUpload className="size-6 ui-accent-ink" />
           </div>
           <p className="mb-1 text-[15px] font-medium text-foreground">
             Drop high-res photos here or click to browse
@@ -125,17 +125,17 @@ type QueueItemRowProps = {
 // One finished file in the demo compression queue.
 function QueueItemRow({ fileName, summary, reclaimed }: QueueItemRowProps) {
   return (
-    <div className="flex items-center justify-between rounded border bg-surface p-2">
-      <div className="flex items-center gap-2">
-        <ImageIcon className="size-[18px] text-secondary" />
-        <div>
-          <span className="block text-[13px] font-semibold text-foreground">
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <ImageIcon className="size-[18px] shrink-0 text-secondary" />
+        <div className="min-w-0">
+          <span className="block truncate text-[13px] font-semibold text-foreground">
             {fileName}
           </span>
           <span className="font-mono text-[11px] text-secondary">{summary}</span>
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-3">
         <span className="font-mono text-[11px] font-semibold text-foreground">
           {reclaimed}
         </span>

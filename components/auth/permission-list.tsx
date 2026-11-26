@@ -27,10 +27,10 @@ function PermissionGroup({ title, items, isAllowed }: PermissionGroupProps) {
       </span>
       <ul className="flex flex-col gap-2">
         {items.map((item) => (
-          <li key={item} className="flex items-start gap-2 text-[13px] leading-5 text-foreground">
+          <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-foreground">
             <span
-              className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full ${
-                isAllowed ? "bg-primary text-primary-foreground" : "border bg-surface-muted text-secondary"
+              className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
+                isAllowed ? "bg-emerald-100 text-emerald-800" : "border bg-surface-muted text-secondary"
               }`}
             >
               <Icon className="size-3" strokeWidth={3} />
@@ -46,7 +46,7 @@ function PermissionGroup({ title, items, isAllowed }: PermissionGroupProps) {
 // Plain-language summary of what Killobyte can and cannot do with a connected Drive.
 export function PermissionList() {
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-surface p-4">
+    <div className="flex flex-col gap-4 rounded-xl border bg-surface/55 p-4 sm:p-5">
       <PermissionGroup title="Killobyte can" items={ALLOWED_ACCESS} isAllowed />
       <PermissionGroup title="Killobyte never will" items={NEVER_ACCESS} isAllowed={false} />
     </div>

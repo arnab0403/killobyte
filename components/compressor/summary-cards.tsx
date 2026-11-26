@@ -1,5 +1,6 @@
 import { ArrowDown, BadgeCheck, CheckCircle2, Cpu, PieChart, ShieldCheck } from "lucide-react";
 import { CompressorCard } from "./compressor-card";
+import { ProgressFill } from "@/components/motion/progress-fill";
 import { batch } from "./compressor-data";
 
 type SavingsCardProps = {
@@ -17,7 +18,7 @@ export function SavingsCard({
   reclaimedMegabytes,
 }: SavingsCardProps) {
   return (
-    <CompressorCard className="justify-between gap-3">
+    <CompressorCard className="justify-between gap-3 border-emerald-200">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
@@ -26,19 +27,19 @@ export function SavingsCard({
               Estimated Storage Savings
             </span>
           </div>
-          <div className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground">
+          <div className="flex items-center gap-1 shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-900">
             <ArrowDown className="size-3" />
             <span>{Math.round(reductionPercent)}% Reduction</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-lg border bg-surface-muted p-3">
+        <div className="grid grid-cols-2 gap-2 rounded-lg bg-emerald-50/70 p-3">
           <div className="flex flex-col border-r pr-2">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
               Original Batch
             </span>
             <div className="mt-1 flex items-baseline gap-1 font-mono">
-              <span className="text-[22px] font-bold leading-7 text-foreground">
+              <span className="text-[22px] font-semibold leading-7 tabular-nums text-foreground">
                 {batch.originalMegabytes.toFixed(1)}
               </span>
               <span className="text-[13px] text-secondary">MB</span>
@@ -52,12 +53,12 @@ export function SavingsCard({
               Forecasted Size
             </span>
             <div className="mt-1 flex items-baseline gap-1 font-mono">
-              <span className="text-[22px] font-bold leading-7 text-foreground">
+              <span className="text-[22px] font-extrabold leading-7 tabular-nums text-emerald-900">
                 {forecastedMegabytes.toFixed(1)}
               </span>
               <span className="text-[13px] text-secondary">MB</span>
             </div>
-            <span className="mt-0.5 font-mono text-[11px] font-semibold text-foreground">
+            <span className="mt-0.5 font-mono text-[11px] font-semibold text-emerald-900">
               -{reclaimedMegabytes.toFixed(1)} MB Reclaimed
             </span>
           </div>
@@ -73,12 +74,12 @@ export function SavingsCard({
               {retentionPercent.toFixed(1)}% retention
             </span>
           </div>
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-300"
-              style={{ width: `${retentionPercent}%` }}
-            />
-          </div>
+          <ProgressFill
+            label="Estimated size retained"
+            value={retentionPercent}
+            trackClassName="h-1.5 w-full bg-emerald-100"
+            fillClassName="bg-emerald-700"
+          />
         </div>
       </div>
 

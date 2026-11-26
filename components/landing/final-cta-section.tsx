@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AnimatedLink } from "@/components/motion/animated-action";
 import { HardDrive } from "lucide-react";
 import { RiseIn } from "@/components/motion/rise-in";
 
@@ -13,11 +13,11 @@ export function FinalCtaSection() {
   return (
     <section
       id="drive-connect"
-      className="w-full border-t bg-surface px-6 py-24 md:px-[20%] md:py-44"
+      className="w-full border-t bg-surface px-6 py-16 md:px-[8%] md:py-28"
     >
       <RiseIn
         revealOnScroll
-        className="mx-auto flex max-w-4xl flex-col items-center rounded-xl border border-tertiary bg-neutral p-12 text-center shadow-xl md:py-[4.5rem]"
+        className="mx-auto flex max-w-4xl flex-col items-center rounded-xl border border-tertiary bg-neutral bg-[radial-gradient(ellipse_at_50%_0%,color-mix(in_srgb,var(--accent)_30%,transparent),transparent_68%)] px-5 py-10 text-center shadow-xl sm:p-12 md:py-[4.5rem]"
       >
         <div className="mb-3 flex size-14 items-center justify-center rounded-full border border-tertiary bg-tertiary">
           <HardDrive className="size-7 text-white" />
@@ -30,13 +30,14 @@ export function FinalCtaSection() {
           locally with zero data transfer to our servers.
         </p>
 
-        <Link
+        <AnimatedLink
+          variant="secondary"
           href="/connect"
-          className="inline-flex items-center gap-2 rounded-lg bg-background px-8 py-2 text-[15px] font-semibold text-primary shadow-md transition-colors hover:bg-surface-muted"
+          className="px-5 shadow-md sm:px-8"
         >
           <HardDrive className="size-5" />
           <span>Connect Google Drive Now</span>
-        </Link>
+        </AnimatedLink>
 
         <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--border-strong)]">
           {REASSURANCES.map((text, index) => (

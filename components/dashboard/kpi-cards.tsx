@@ -1,4 +1,5 @@
 import { Images } from "lucide-react";
+import { ProgressFill } from "@/components/motion/progress-fill";
 import { DashboardCard, MonoLabel } from "./dashboard-card";
 import {
   recoverableGigabytes,
@@ -18,19 +19,19 @@ export function IndexedMediaCard() {
             Photos, raw scans &amp; mockups
           </span>
         </div>
-        <div className="flex size-9 items-center justify-center rounded-lg border bg-surface-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-accent/10 ui-accent-ink">
           <Images className="size-5" />
         </div>
       </div>
 
       <div className="flex items-baseline gap-3 pt-1">
-        <span className="text-4xl font-semibold tracking-tight">14,820</span>
+        <span className="text-4xl font-semibold tracking-tight tabular-nums">14,820</span>
         <span className="font-mono text-xs text-secondary">total files</span>
       </div>
 
       <div className="flex items-center justify-between border-t pt-2">
         <svg
-          className="h-5 w-24 overflow-visible text-foreground"
+          className="h-5 w-24 overflow-visible text-accent"
           fill="none"
           viewBox="0 0 100 24"
         >
@@ -65,8 +66,8 @@ type OverviewStatProps = {
 function OverviewStat({ label, value, caption, className }: OverviewStatProps) {
   return (
     <div className={`flex flex-col ${className ?? ""}`}>
-      <span className="font-mono text-xs text-secondary">{label}</span>
-      <span className="text-2xl font-semibold text-foreground">{value}</span>
+      <span className="text-xs font-medium text-secondary">{label}</span>
+      <span className="text-2xl font-semibold tabular-nums text-foreground">{value}</span>
       <span className="mt-0.5 font-mono text-[11px] text-secondary">
         {caption}
       </span>
@@ -87,7 +88,7 @@ export function StorageOverviewCard() {
             Quota allocation &amp; immediate recoverable potential
           </span>
         </div>
-        <span className="rounded-full border bg-surface-muted px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground">
+        <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
           Critical Quota
         </span>
       </div>
@@ -107,7 +108,7 @@ export function StorageOverviewCard() {
         />
         <OverviewStat
           label="Potential Reclaim"
-          value={`~${recoverableGigabytes} GB`}
+          value={<span className="ui-accent-ink">~{recoverableGigabytes} GB</span>}
           caption="-68% avg size reduction"
         />
         <OverviewStat
@@ -115,7 +116,7 @@ export function StorageOverviewCard() {
           label="Audit Status"
           value={
             <span className="flex items-center gap-1.5 pt-1 text-base">
-              <span className="size-2 rounded-full bg-primary" />
+              <span className="size-2 rounded-full bg-emerald-600" />
               Ready for pass
             </span>
           }
@@ -124,12 +125,12 @@ export function StorageOverviewCard() {
       </div>
 
       <div className="flex w-full items-center gap-3 border-t pt-2">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-muted">
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${usedPercent}%` }}
-          />
-        </div>
+        <ProgressFill
+          label="Drive quota in use"
+          value={usedPercent}
+          trackClassName="h-2 flex-1 bg-amber-100"
+          fillClassName="bg-amber-600"
+        />
         <span className="font-mono text-xs font-bold text-foreground">
           {usedPercent}%
         </span>
