@@ -1,11 +1,14 @@
 {
-  "//": "Monorepo root. 'workspaces' lists where the projects live, and each script uses -w to run inside the web app.",
+  "//": "Monorepo root. 'workspaces' lists where the projects live, and each script uses -w to select an app.",
   "name": "killobyte",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev": "npm run dev -w @killobyte/web",
+    "dev:web": "npm run dev -w @killobyte/web",
+    "dev:api": "npm run dev -w @killobyte/api",
     "build": "npm run build -w @killobyte/web",
+    "build:api": "npm run build -w @killobyte/api",
+    "start:api": "npm run start -w @killobyte/api",
     "lint": "npm run lint -w @killobyte/web"
   }
 }

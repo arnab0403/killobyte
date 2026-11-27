@@ -19,6 +19,7 @@ apps/*/out/
 
 # production
 apps/*/build/
+/apps/api/dist/
 
 # turborepo (local task cache)
 .turbo/
