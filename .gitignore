@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
+# dependencies (no leading slash, so every workspace folder is covered)
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -10,15 +10,18 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
+# testing (test reports from any workspace)
+coverage/
 
-# next.js
-/.next/
-/out/
+# next.js (build output created inside each app)
+.next/
+apps/*/out/
 
 # production
-/build
+apps/*/build/
+
+# turborepo (local task cache)
+.turbo/
 
 # misc
 .DS_Store
