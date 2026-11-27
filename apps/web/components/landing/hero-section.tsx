@@ -27,10 +27,13 @@ export function HeroSection() {
   );
 }
 
-// Intro that fills the screen below the nav (4rem) and announcement bar (2rem), with the badge, headline, calls to action, and trust signals.
+// Centers the landing pitch in the viewport height left by the fixed navbar and animates it as one group.
 function HeroIntro() {
   return (
-    <RiseIn className="flex flex-col items-center justify-center py-16 text-center md:py-24">
+    <RiseIn
+      riseFromViewportBottom
+      className="flex min-h-[calc(100vh-var(--spacing)*16)] flex-col items-center justify-center py-8 text-center"
+    >
       <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5 text-xs font-medium shadow-sm">
         <span className="size-2 shrink-0 rounded-full bg-accent" />
         <span className="font-semibold text-foreground">
