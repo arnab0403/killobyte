@@ -2,7 +2,7 @@
 
 Killobyte is a Google Drive image optimizer in development. The goal is to help you connect your Drive, find large images, preview potential storage savings, and compress selected files so they take up less space.
 
-The web app includes the Drive connection screen, gallery, compression settings, and activity views. The gallery and local compression preview use demo data. The Express workspace currently provides request logging and a health endpoint. Google sign-in, Drive file listing, and real image optimization still need to be implemented in that workspace or supplied by a compatible Drive backend.
+The web app includes Google sign-in, a gallery, compression settings, and activity views. The gallery and local compression preview use demo data. The Express workspace provides Google sign-in sessions, request logging, and a health endpoint. Drive file listing and image optimization require a compatible Drive backend.
 
 ## Repository structure
 
@@ -10,12 +10,13 @@ The web app includes the Drive connection screen, gallery, compression settings,
 killobyte/
 ├── apps/
 │   ├── web/                     # @killobyte/web — Next.js frontend
-│   │   ├── app/                 # Pages, layouts, and /api/drive route handlers
+│   │   ├── app/                 # Pages, layouts, and auth and Drive route handlers
 │   │   ├── components/          # UI for the landing page and workspace
 │   │   ├── lib/                 # Drive proxy helpers and types
 │   │   └── public/              # Static assets
 │   └── api/                     # @killobyte/api — Express and TypeScript
 │       ├── src/server.ts        # API entry point, Morgan, and GET /api/health
+│       ├── src/modules/auth/    # Google sign-in and session routes
 │       └── tsconfig.json        # Compiles src/ into dist/
 ├── docs/                        # Monorepo migration plan
 ├── package.json                 # Workspace discovery and root commands
@@ -26,7 +27,7 @@ The root `package.json` registers `apps/*` as npm workspaces. Each app declares 
 
 ## How the apps communicate
 
-The browser loads the Next.js app. For Drive status, image lists, and optimization requests, it calls Next.js routes under `/api/drive/*`. Next.js forwards those requests to the backend configured in `DRIVE_BACKEND_URL`. The Connect button starts sign-in by redirecting the browser to the backend's Google OAuth route.
+The browser loads the Next.js app. For Drive status, image lists, and optimization requests, it calls Next.js routes under `/api/drive/*`. Next.js forwards those requests to the backend configured in `DRIVE_BACKEND_URL`. Google sign-in uses `/api/auth/*` through Next.js. Express verifies the Google identity and sets an `HttpOnly` session cookie so each browser restores its own sign-in.
 
 The health check is the simplest way to see this connection. A request to Next.js at `/api/drive/health` is forwarded to Express at `/api/health`, which responds with `{"status":"ok"}`.
 
@@ -61,6 +62,14 @@ Use Node.js 24 and npm 11. Run these commands from the repository root.
    ```
 
 4. Open the [web app](http://localhost:3000) and check the [health route through Next.js](http://localhost:3000/api/drive/health). You can also check [Express directly](http://localhost:5001/api/health).
+
+## Configure Google sign-in
+
+1. In Google Cloud, create a **Web application** OAuth client and add `http://localhost:3000/api/auth/google/callback` as an authorized redirect URI. For an external app in testing, add the Google accounts you want to use as test users.
+2. Download the OAuth client JSON to `apps/api/credential.json`. Keep this file out of Git.
+3. Start both apps and open [the sign-in page](http://localhost:3000/connect). Choose **Continue with Google**. When you return, the page shows the signed-in account and an option to sign out.
+
+If your ports differ, set `WEB_ORIGIN` and `GOOGLE_REDIRECT_URI` in `apps/api/.env` and `AUTH_BACKEND_URL` in `apps/web/.env.local`. Register the same callback URI in Google Cloud. The current flow requests Google identity details. Drive access is a separate permission. Sessions are kept in memory for local development and reset when Express restarts. Use a persistent session store for a production deployment.
 
 ## Build and check
 

@@ -3,10 +3,10 @@ import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { ConnectCard } from "@/components/auth/connect-card";
 
 export const metadata: Metadata = {
-  title: "Connect Google Drive — Killobyte",
+  title: "Sign in — Killobyte",
 };
 
-// Sign-in and Connect Google Drive page: brand panel on the left, Google sign-in on the right.
+// Displays the Google sign-in screen alongside an introduction to Killobyte.
 export default function ConnectPage() {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">

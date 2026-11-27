@@ -1,13 +1,11 @@
 import { Check, X } from "lucide-react";
 
 const ALLOWED_ACCESS = [
-  "See and edit only the images you choose or that Killobyte creates",
-  "Create a backup folder for your original files",
+  "Use your Google account ID, name, and email to sign you in",
 ];
 
 const NEVER_ACCESS = [
-  "Upload your photos to our servers",
-  "Read your emails, contacts, or other Drive files",
+  "Read or change your Google Drive files during sign-in",
 ];
 
 type PermissionGroupProps = {
@@ -43,12 +41,12 @@ function PermissionGroup({ title, items, isAllowed }: PermissionGroupProps) {
   );
 }
 
-// Plain-language summary of what Killobyte can and cannot do with a connected Drive.
+// Shows what Google sign-in grants before the user continues.
 export function PermissionList() {
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-surface/55 p-4 sm:p-5">
-      <PermissionGroup title="Killobyte can" items={ALLOWED_ACCESS} isAllowed />
-      <PermissionGroup title="Killobyte never will" items={NEVER_ACCESS} isAllowed={false} />
+      <PermissionGroup title="Used to sign in" items={ALLOWED_ACCESS} isAllowed />
+      <PermissionGroup title="Outside sign-in" items={NEVER_ACCESS} isAllowed={false} />
     </div>
   );
 }

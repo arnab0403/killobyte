@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, HardDrive } from "lucide-react";
 import { RiseIn } from "@/components/motion/rise-in";
-import { GoogleConnectButton } from "./google-connect-button";
+import { GoogleSignIn } from "./google-sign-in";
 import { PermissionList } from "./permission-list";
 import { AnimatedLink } from "@/components/motion/animated-action";
 
-// Right side of the connect page: sign in with Google, permissions summary, and a no-sign-up option.
+// Explains the sign-in step and links back to the local compression preview.
 export function ConnectCard() {
   return (
     <div className="flex min-h-screen flex-col px-6 py-8 md:px-12">
@@ -29,29 +29,15 @@ export function ConnectCard() {
         <RiseIn className="flex w-full max-w-md flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-[32px] font-semibold leading-10 tracking-tight">
-              Connect your Google Drive
+              Sign in to Killobyte
             </h1>
             <p className="text-[15px] leading-6">
-              Sign in with Google to scan your photos and see how much space you
-              can free. New here? Your Killobyte account is created
-              automatically.
+              Continue with your Google account to open your Killobyte workspace.
             </p>
           </div>
 
-          <GoogleConnectButton />
+          <GoogleSignIn />
           <PermissionList />
-
-          <p className="text-center text-xs leading-5">
-            By continuing you agree to the{" "}
-            <Link href="#" className="font-medium text-foreground underline">
-              Terms
-            </Link>{" "}
-            and{" "}
-            <Link href="#" className="font-medium text-foreground underline">
-              Privacy Policy
-            </Link>
-            . You can disconnect at any time from Google&apos;s security settings.
-          </p>
 
           <div className="flex items-center gap-3 text-xs text-secondary">
             <span className="h-px flex-1 bg-border" />
@@ -64,7 +50,7 @@ export function ConnectCard() {
             variant="secondary"
             className="group w-full text-center"
           >
-            Compress local images without signing in
+            Explore the local compression preview
             <ArrowRight className="size-4 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
           </AnimatedLink>
         </RiseIn>
