@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { Check } from "lucide-react";
+import { DriveThumbnail } from "./drive-thumbnail";
 import { formatMegabytes, isLargeImage, type GalleryImage } from "./gallery-data";
 import { ImageStatusBadge } from "./image-status-badge";
 
@@ -40,13 +40,10 @@ export function ImageCard({ image, isSelected, onToggleSelection }: ImageCardPro
           isSelected ? "ring-2 ring-accent ring-offset-2" : "shadow-sm group-hover:shadow-md"
         }`}
       >
-        <Image
+        <DriveThumbnail
           src={image.thumbnailUrl}
           alt={image.fileName}
-          fill
-          unoptimized
-          draggable={false}
-          className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.025]"
+          className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.025]"
         />
         <div
           className={`absolute left-2.5 top-2.5 z-10 flex size-6 items-center justify-center rounded-md text-white transition-opacity motion-reduce:transition-none ${

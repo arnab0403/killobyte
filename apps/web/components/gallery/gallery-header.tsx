@@ -6,14 +6,18 @@ type GalleryHeaderProps = {
   searchQuery: string;
   searchInputRef: Ref<HTMLInputElement>;
   onSearchChange: (searchQuery: string) => void;
+  isReloadDisabled: boolean;
+  onReload: () => void;
 };
 
-// Page title, folder summary with sync status, and the image search box.
+// Page title, image count with a reload button, and the image search box.
 export function GalleryHeader({
   imageCount,
   searchQuery,
   searchInputRef,
   onSearchChange,
+  isReloadDisabled,
+  onReload,
 }: GalleryHeaderProps) {
   return (
     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -21,15 +25,13 @@ export function GalleryHeader({
         <h1 className="text-[26px] font-bold tracking-tight">Drive Gallery</h1>
         <div className="flex items-center gap-1.5 text-[13px] text-secondary">
           <span>
-            My Drive · {imageCount} {imageCount === 1 ? "image" : "images"} ·
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="size-2 rounded-full bg-emerald-600" />
-            Synced 2m ago
+            My Drive · {imageCount} {imageCount === 1 ? "image" : "images"} shown
           </span>
           <button
             type="button"
-            aria-label="Re-scan"
+            aria-label="Reload images"
+            onClick={onReload}
+            disabled={isReloadDisabled}
             className="ml-1 inline-flex items-center rounded p-0.5 text-secondary transition-colors hover:text-foreground"
           >
             <RefreshCw className="size-4" />

@@ -56,13 +56,13 @@ async function createGoogleAuthorization({
 }
 
 // Exchanges the code and uses Google's SDK to verify the ID token for our OAuth client.
-async function readGoogleIdentity(redirectUri: string, code: string, codeVerifier: string) {
+async function exchangeGoogleCode(redirectUri: string, code: string, codeVerifier: string) {
   const { client, clientId } = await createGoogleClient(redirectUri);
   const { tokens } = await client.getToken({ code, codeVerifier });
   if (!tokens.id_token) throw new Error("Google did not return an ID token.");
 
   const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: clientId });
-  return ticket.getPayload();
+  return { identity: ticket.getPayload(), tokens };
 }
 
-export = { createGoogleAuthorization, readGoogleIdentity };
+export = { createGoogleAuthorization, exchangeGoogleCode };

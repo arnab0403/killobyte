@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { LoaderCircle, Minimize2 } from "lucide-react";
 import { motion, useIsPresent, useReducedMotion } from "motion/react";
 import { AnimatedButton } from "@/components/motion/animated-action";
 
@@ -6,6 +6,8 @@ type SelectionDockProps = {
   selectedCount: number;
   selectedTotalMegabytes: number;
   estimatedSavingsMegabytes: number;
+  // Text describing the running job, or null when nothing is being compressed.
+  progressLabel: string | null;
   onClear: () => void;
   onCompress: () => void;
 };
@@ -16,12 +18,14 @@ export function SelectionDock({
   selectedCount,
   selectedTotalMegabytes,
   estimatedSavingsMegabytes,
+  progressLabel,
   onClear,
   onCompress,
 }: SelectionDockProps) {
   const isPresent = useIsPresent();
   const reduceMotion = useReducedMotion();
   const hiddenState = { opacity: 0, y: reduceMotion ? 0 : 10 };
+  const isCompressing = progressLabel !== null;
 
   return (
     <motion.div
@@ -49,6 +53,7 @@ export function SelectionDock({
           <AnimatedButton
             variant="plain"
             onClick={onClear}
+            disabled={isCompressing}
             className="min-h-9 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white motion-reduce:transition-none"
           >
             Clear
@@ -56,10 +61,16 @@ export function SelectionDock({
           <AnimatedButton
             variant="secondary"
             onClick={onCompress}
-            className="group min-h-9 gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
+            disabled={isCompressing}
+            aria-busy={isCompressing}
+            className="min-h-9 gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
           >
-            <span>Compress {selectedCount}</span>
-            <ArrowRight className="size-3.5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+            {isCompressing ? (
+              <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
+            ) : (
+              <Minimize2 className="size-3.5" />
+            )}
+            <span role="status">{progressLabel ?? `Compress ${selectedCount}`}</span>
           </AnimatedButton>
         </div>
       </aside>

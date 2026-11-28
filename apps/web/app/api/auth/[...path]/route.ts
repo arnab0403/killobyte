@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
+import { readSessionCookieHeader } from "@/lib/session-cookie";
 
-const sessionCookieName = "killobyte_session";
-const signInPaths = new Set(["google", "google/callback", "session"]);
+// Paths that send the browser to or from Google, so failures must redirect instead of returning JSON.
+const redirectPaths = new Set(["google", "google/drive", "google/callback"]);
+const signInPaths = new Set([...redirectPaths, "session"]);
 
 // Keeps login on the web origin while forwarding only the session cookie to Express.
 async function proxySignIn(request: NextRequest, path: string) {
@@ -16,9 +18,9 @@ async function proxySignIn(request: NextRequest, path: string) {
     }
 
     const headers = new Headers({ "X-Forwarded-Proto": request.nextUrl.protocol.slice(0, -1) });
-    const sessionCookie = request.cookies.get(sessionCookieName);
+    const sessionCookie = readSessionCookieHeader(request);
     const origin = request.headers.get("Origin");
-    if (sessionCookie) headers.set("Cookie", `${sessionCookieName}=${encodeURIComponent(sessionCookie.value)}`);
+    if (sessionCookie) headers.set("Cookie", sessionCookie);
     if (origin && request.method === "POST") headers.set("Origin", origin);
 
     const upstream = await fetch(backendUrl, {
@@ -38,7 +40,7 @@ async function proxySignIn(request: NextRequest, path: string) {
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
-    if (path === "google" || path === "google/callback") {
+    if (redirectPaths.has(path)) {
       return new Response(null, { status: 302, headers: { ...headers, Location: "/connect?login=unavailable" } });
     }
     return Response.json({ error: "Sign-in service unavailable." }, { status: 502, headers });

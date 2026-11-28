@@ -2,7 +2,7 @@
 
 Killobyte is a Google Drive image optimizer in development. The goal is to help you connect your Drive, find large images, preview potential storage savings, and compress selected files so they take up less space.
 
-The web app includes Google sign-in, a gallery, compression settings, and activity views. The gallery and local compression preview use demo data. The Express workspace provides Google sign-in sessions, request logging, and a health endpoint. Drive file listing and image optimization require a compatible Drive backend.
+The web app includes Google sign-in, a gallery, compression settings, and activity views. The gallery shows the images in your Drive. The local compression preview and activity views use demo data. The Express workspace provides Google sign-in sessions, Drive image listing, image compression, request logging, and a health endpoint.
 
 ## Repository structure
 
@@ -17,6 +17,8 @@ killobyte/
 │   └── api/                     # @killobyte/api — Express and TypeScript
 │       ├── src/server.ts        # API entry point, Morgan, and GET /api/health
 │       ├── src/modules/auth/    # Google sign-in and session routes
+│       ├── src/modules/image/   # Drive image list routes
+│       ├── src/modules/image-compression/ # Compresses images and saves copies to Drive
 │       └── tsconfig.json        # Compiles src/ into dist/
 ├── docs/                        # Monorepo migration plan
 ├── package.json                 # Workspace discovery and root commands
@@ -69,7 +71,11 @@ Use Node.js 24 and npm 11. Run these commands from the repository root.
 2. Download the OAuth client JSON to `apps/api/credential.json`. Keep this file out of Git.
 3. Start both apps and open [the sign-in page](http://localhost:3000/connect). Choose **Continue with Google**. When you return, the page shows the signed-in account and an option to sign out.
 
-If your ports differ, set `WEB_ORIGIN` and `GOOGLE_REDIRECT_URI` in `apps/api/.env` and `AUTH_BACKEND_URL` in `apps/web/.env.local`. Register the same callback URI in Google Cloud. The current flow requests Google identity details. Drive access is a separate permission. Sessions are kept in memory for local development and reset when Express restarts. Use a persistent session store for a production deployment.
+If your ports differ, set `WEB_ORIGIN` and `GOOGLE_REDIRECT_URI` in `apps/api/.env` and `AUTH_BACKEND_URL` in `apps/web/.env.local`. Register the same callback URI in Google Cloud. Sign-in requests Google identity details only.
+
+To show images on [the gallery page](http://localhost:3000/gallery), enable the **Google Drive API** in Google Cloud and add the `https://www.googleapis.com/auth/drive.readonly` and `https://www.googleapis.com/auth/drive.file` scopes to the consent screen. Then choose **Connect Google Drive** on the gallery. Drive access lasts about an hour before you need to connect again. The gallery loads 20 images at a time and shows Google's thumbnails without downloading the original files.
+
+To compress images, select them on the gallery and choose **Compress**. The web app calls `POST /api/drive/image-compression`, which Next.js forwards to `POST /api/image-compression` on Express. That route takes `{ "imageIds": ["..."] }` (up to 20). It saves smaller JPEG copies to an `optimise` folder in your Drive and leaves the originals unchanged. The request must carry your session cookie and an `Origin` header matching `WEB_ORIGIN`. Sessions are kept in memory for local development and reset when Express restarts. Use a persistent session store for a production deployment.
 
 ## Build and check
 

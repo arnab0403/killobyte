@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { Check } from "lucide-react";
+import { DriveThumbnail } from "./drive-thumbnail";
 import { formatMegabytes, isLargeImage, type GalleryImage } from "./gallery-data";
 import { ImageStatusBadge } from "./image-status-badge";
 
@@ -45,14 +45,7 @@ export function ImageListRow({ image, isSelected, onToggleSelection }: ImageList
         {isSelected && <Check className="size-3.5" />}
       </div>
       <div className="relative size-9 shrink-0 sm:size-12 overflow-hidden rounded-lg bg-surface-muted">
-        <Image
-          src={image.thumbnailUrl}
-          alt={image.fileName}
-          fill
-          unoptimized
-          draggable={false}
-          className="object-cover"
-        />
+        <DriveThumbnail src={image.thumbnailUrl} alt={image.fileName} />
       </div>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {image.fileName}

@@ -1,15 +1,9 @@
 import type { NextRequest } from "next/server";
-import {
-  buildDriveBackendUrl,
-  proxyDriveBackendJson,
-} from "@/lib/drive-backend";
+import { proxyDriveBackendWithSession } from "@/lib/drive-backend";
 
-// Lists Drive images through Express while forwarding supported pagination fields.
+// Lists one page of the signed-in user's Drive images through Express.
 export async function GET(request: NextRequest) {
-  const backendUrl = buildDriveBackendUrl("/api/images");
-  const pageSize = request.nextUrl.searchParams.get("pageSize");
   const pageToken = request.nextUrl.searchParams.get("pageToken");
-  if (pageSize) backendUrl.searchParams.set("pageSize", pageSize);
-  if (pageToken) backendUrl.searchParams.set("pageToken", pageToken);
-  return proxyDriveBackendJson(backendUrl);
+  const query = pageToken ? `?${new URLSearchParams({ pageToken })}` : "";
+  return proxyDriveBackendWithSession(request, `/api/images${query}`);
 }

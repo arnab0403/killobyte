@@ -1,18 +1,24 @@
 import crypto = require("node:crypto");
 import authRepository = require("./auth.repository");
-import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
+import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
 
 const googleIdentityScopes = ["openid", "email", "profile"];
+// Allows reading files so their thumbnails can be shown and their contents compressed.
+const driveReadScope = "https://www.googleapis.com/auth/drive.readonly";
+// Allows creating files and changing only the ones this app created, never the originals.
+const driveFileScope = "https://www.googleapis.com/auth/drive.file";
 const signInAttemptLifetimeMs = 10 * 60_000;
 
-// Prepares a Google login with identity scopes and values unique to this sign-in attempt.
-async function beginGoogleSignIn(redirectUri: string) {
+// Prepares a Google login with the requested scopes and values unique to this sign-in attempt.
+async function beginGoogleSignIn(redirectUri: string, includeDriveAccess: boolean) {
   // State matches the callback to this browser. Nonce matches the ID token to this attempt.
   const state = crypto.randomBytes(32).toString("hex");
   const nonce = crypto.randomBytes(32).toString("hex");
   const { url, codeVerifier } = await authRepository.createGoogleAuthorization({
     redirectUri,
-    scopes: googleIdentityScopes,
+    scopes: includeDriveAccess
+      ? [...googleIdentityScopes, driveReadScope, driveFileScope]
+      : googleIdentityScopes,
     state,
     nonce,
   });
@@ -32,18 +38,37 @@ function matchesSignInAttempt(
   );
 }
 
+// Keeps the access token only when the user actually granted permission to read Drive.
+function readDriveAccess(tokens: {
+  scope?: string | undefined;
+  access_token?: string | null | undefined;
+  expiry_date?: number | null | undefined;
+}): DriveAccess | null {
+  const grantedScopes = tokens.scope?.split(" ") ?? [];
+  if (!grantedScopes.includes(driveReadScope) || !tokens.access_token || !tokens.expiry_date) {
+    return null;
+  }
+
+  return {
+    accessToken: tokens.access_token,
+    expiresAt: tokens.expiry_date,
+    canUpload: grantedScopes.includes(driveFileScope),
+  };
+}
+
 // Checks that the verified Google token belongs to this attempt and maps it to a Killobyte user.
 async function completeGoogleSignIn(
   redirectUri: string,
   code: string,
   attempt: GoogleSignInAttempt,
-): Promise<AuthUser> {
-  const identity = await authRepository.readGoogleIdentity(redirectUri, code, attempt.codeVerifier);
+) {
+  const { identity, tokens } = await authRepository.exchangeGoogleCode(redirectUri, code, attempt.codeVerifier);
   if (!identity?.sub || identity.nonce !== attempt.nonce || !identity.email || !identity.email_verified) {
     throw new Error("Google did not verify the sign-in identity.");
   }
 
-  return { id: identity.sub, email: identity.email, name: identity.name || identity.email };
+  const user: AuthUser = { id: identity.sub, email: identity.email, name: identity.name || identity.email };
+  return { user, driveAccess: readDriveAccess(tokens) };
 }
 
 export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn };

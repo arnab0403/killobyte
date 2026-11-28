@@ -2,21 +2,17 @@ export type DriveConnectionStatus = {
   connected: boolean;
 };
 
-export type DrivePhoto = {
+export type DriveImage = {
   id: string;
   name: string;
   mimeType: string;
   size: string | null;
   thumbnailLink: string | null;
-  webViewLink: string | null;
-  createdTime: string | null;
-  modifiedTime: string | null;
 };
 
 export type DriveImageListResponse = {
-  pageSize: number;
+  images: DriveImage[];
   nextPageToken: string | null;
-  photos: DrivePhoto[];
 };
 
 export type DriveImageSuccess = {

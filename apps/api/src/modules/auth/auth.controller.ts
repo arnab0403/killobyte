@@ -2,7 +2,7 @@ import util = require("node:util");
 import authService = require("./auth.service");
 import type { CookieOptions, Request, Response } from "express";
 import type { Session } from "express-session";
-import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
+import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
 
 type AuthControllerOptions = {
   webOrigin: string;
@@ -15,6 +15,7 @@ declare module "express-session" {
   interface SessionData {
     googleSignIn?: GoogleSignInAttempt;
     user?: AuthUser;
+    driveAccess?: DriveAccess;
   }
 }
 
@@ -31,17 +32,28 @@ function createAuthController({
   sessionCookieOptions,
 }: AuthControllerOptions) {
   const connectUrl = new URL("/connect", webOrigin).href;
+  const galleryUrl = new URL("/gallery", webOrigin).href;
 
   // Stores the pending sign-in before the browser leaves for Google.
-  async function startGoogleSignIn(request: Request, response: Response) {
+  async function redirectToGoogle(request: Request, response: Response, includeDriveAccess: boolean) {
     try {
-      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri);
+      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDriveAccess);
       request.session.googleSignIn = attempt;
       await saveSession(request.session);
       response.redirect(url);
     } catch {
       response.redirect(`${connectUrl}?login=unavailable`);
     }
+  }
+
+  // Starts a sign-in that asks only for the user's identity.
+  async function startGoogleSignIn(request: Request, response: Response) {
+    await redirectToGoogle(request, response, false);
+  }
+
+  // Starts a sign-in that also asks permission to view Drive images and save compressed copies.
+  async function startDriveConnect(request: Request, response: Response) {
+    await redirectToGoogle(request, response, true);
   }
 
   // Handles Google's callback and signs the browser in after the service verifies the account.
@@ -63,12 +75,14 @@ function createAuthController({
         return;
       }
 
-      const user = await authService.completeGoogleSignIn(redirectUri, code, attempt);
+      const { user, driveAccess } = await authService.completeGoogleSignIn(redirectUri, code, attempt);
       // Give the signed-in browser a new session ID so the pre-login cookie cannot act as the user.
       await util.promisify(request.session.regenerate.bind(request.session))();
       request.session.user = user;
+      if (driveAccess) request.session.driveAccess = driveAccess;
       await saveSession(request.session);
-      response.redirect(connectUrl);
+      // Returns people who connected Drive to their images.
+      response.redirect(driveAccess ? galleryUrl : connectUrl);
     } catch {
       response.redirect(`${connectUrl}?login=failed`);
     }
@@ -90,7 +104,7 @@ function createAuthController({
     response.clearCookie(sessionCookieName, sessionCookieOptions).sendStatus(204);
   }
 
-  return { startGoogleSignIn, finishGoogleSignIn, getSession, signOut };
+  return { startGoogleSignIn, startDriveConnect, finishGoogleSignIn, getSession, signOut };
 }
 
 export = createAuthController;

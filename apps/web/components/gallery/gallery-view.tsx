@@ -5,31 +5,54 @@ import { AnimatePresence } from "motion/react";
 import {
   DEFAULT_THUMBNAIL_SIZE_PIXELS,
   EXPECTED_SAVINGS_RATIO,
-  INITIALLY_SELECTED_IDS,
   filterImages,
-  galleryImages,
   isLargeImage,
   sortImages,
   type FilterId,
   type GalleryImage,
   type SortOrder,
 } from "./gallery-data";
+import { CompressionResults } from "./compression-results";
 import { GalleryFilterBar } from "./gallery-filter-bar";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryToolbar, type ViewMode } from "./gallery-toolbar";
 import { ImageCard } from "./image-card";
 import { ImageListRow } from "./image-list-row";
+import { LoadMoreImages } from "./load-more-images";
 import { SelectionDock } from "./selection-dock";
 import { StorageBanners } from "./storage-banners";
+import { useImageCompression, type CompressionState } from "./use-image-compression";
 
 // Sums the sizes of a list of images in megabytes.
 function totalMegabytes(images: GalleryImage[]) {
   return images.reduce((total, image) => total + image.sizeMegabytes, 0);
 }
 
+// Describes a running compression job for the selection dock, or null when idle.
+function readProgressLabel(compression: CompressionState) {
+  if (compression.status !== "running") return null;
+  const { completedCount, totalCount } = compression;
+  return completedCount > 0 ? `Compressing, ${completedCount} of ${totalCount} done` : "Compressing...";
+}
+
+type GalleryViewProps = {
+  images: GalleryImage[];
+  hasMoreImages: boolean;
+  isLoadingMore: boolean;
+  loadMoreError: string | null;
+  onLoadMore: () => void;
+  onReload: () => void;
+};
+
 // Interactive gallery: search, filters, sorting, grid/list views, and multi-select compression.
-export function GalleryView() {
-  const [images, setImages] = useState(galleryImages);
+export function GalleryView({
+  images,
+  hasMoreImages,
+  isLoadingMore,
+  loadMoreError,
+  onLoadMore,
+  onReload,
+}: GalleryViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterId>("all");
   const [sortOrder, setSortOrder] = useState<SortOrder>("largest");
@@ -37,12 +60,10 @@ export function GalleryView() {
   const [thumbnailSizePixels, setThumbnailSizePixels] = useState(
     DEFAULT_THUMBNAIL_SIZE_PIXELS,
   );
-  const [isWarningVisible, setIsWarningVisible] = useState(true);
-  const [selectedIds, setSelectedIds] = useState(
-    () => new Set(INITIALLY_SELECTED_IDS),
-  );
+  const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
   const lastClickedIdRef = useRef<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const { compression, compressImages, dismissResults } = useImageCompression();
 
   const visibleImages = useMemo(
     () => sortImages(filterImages(images, activeFilter, searchQuery), sortOrder),
@@ -87,20 +108,10 @@ export function GalleryView() {
     searchInputRef.current?.focus({ preventScroll: true });
   }
 
-  // Demo compression: marks the selected images as compressed, shrinks them, and clears the selection.
-  function compressSelectedImages() {
-    setImages((currentImages) =>
-      currentImages.map((image) =>
-        selectedIds.has(image.id)
-          ? {
-              ...image,
-              status: "compressed",
-              sizeMegabytes: image.sizeMegabytes * (1 - EXPECTED_SAVINGS_RATIO),
-            }
-          : image,
-      ),
-    );
-    clearSelection();
+  // Compresses the selected images, then deselects the ones that were handled so the rest can be retried.
+  async function compressSelectedImages() {
+    const handledIds = new Set(await compressImages(selectedImages.map((image) => image.id)));
+    setSelectedIds((currentIds) => new Set([...currentIds].filter((id) => !handledIds.has(id))));
   }
 
   return (
@@ -110,13 +121,22 @@ export function GalleryView() {
         searchQuery={searchQuery}
         searchInputRef={searchInputRef}
         onSearchChange={setSearchQuery}
+        // Reloading would discard the results of a job that is still running.
+        isReloadDisabled={compression.status === "running"}
+        onReload={onReload}
       />
+
+      {compression.status === "finished" && (
+        <CompressionResults
+          results={compression.results}
+          error={compression.error}
+          onDismiss={dismissResults}
+        />
+      )}
 
       <StorageBanners
         largeImageCount={largeImages.length}
         largeImagesTotalMegabytes={totalMegabytes(largeImages)}
-        isWarningVisible={isWarningVisible}
-        onDismissWarning={() => setIsWarningVisible(false)}
         onSelectLargeImages={selectLargeImages}
       />
 
@@ -169,12 +189,21 @@ export function GalleryView() {
         </section>
       )}
 
+      {hasMoreImages && (
+        <LoadMoreImages
+          isLoading={isLoadingMore}
+          errorMessage={loadMoreError}
+          onLoadMore={onLoadMore}
+        />
+      )}
+
       <AnimatePresence initial={false}>
         {selectedImages.length > 0 && (
           <SelectionDock
             selectedCount={selectedImages.length}
             selectedTotalMegabytes={selectedTotalMegabytes}
             estimatedSavingsMegabytes={selectedTotalMegabytes * EXPECTED_SAVINGS_RATIO}
+            progressLabel={readProgressLabel(compression)}
             onClear={clearSelection}
             onCompress={compressSelectedImages}
           />
