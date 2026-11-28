@@ -9,12 +9,11 @@ export type GalleryImage = {
   fileName: string;
   sizeMegabytes: number;
   format: ImageFormat;
-  isScreenshot: boolean;
   status?: ImageStatus;
   thumbnailUrl: string | null;
 };
 
-export type FilterId = "all" | ImageFormat | "screenshots";
+export type FilterId = "all" | ImageFormat;
 export type SortOrder = "largest" | "smallest" | "name";
 
 export const LARGE_IMAGE_THRESHOLD_MEGABYTES = 10;
@@ -29,7 +28,6 @@ export const FILTER_OPTIONS: { id: FilterId; label: string }[] = [
   { id: "jpeg", label: "JPEG" },
   { id: "png", label: "PNG" },
   { id: "webp", label: "WebP" },
-  { id: "screenshots", label: "Screenshots" },
 ];
 
 export const SORT_OPTIONS: { id: SortOrder; label: string }[] = [
@@ -52,8 +50,6 @@ export function toGalleryImage({ id, name, mimeType, size, thumbnailLink }: Driv
     fileName: name,
     sizeMegabytes: Number(size ?? 0) / BYTES_PER_MEGABYTE,
     format: FORMATS_BY_MIME_TYPE[mimeType] ?? "other",
-    // Drive does not label screenshots, so the file name is the only hint.
-    isScreenshot: /screen[ _-]?shot/i.test(name),
     thumbnailUrl: thumbnailLink,
   };
 }
@@ -77,13 +73,14 @@ export function filterImages(
 ) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  return images.filter((image) => {
-    const matchesFilter =
-      filterId === "all" ||
-      (filterId === "screenshots" ? image.isScreenshot : image.format === filterId);
-    const matchesSearch = image.fileName.toLowerCase().includes(normalizedQuery);
-    return matchesFilter && matchesSearch;
-  });
+  return images.filter(
+    // Combines the selected format with the filename search for each image.
+    (image) => {
+      const matchesFilter = filterId === "all" || image.format === filterId;
+      const matchesSearch = image.fileName.toLowerCase().includes(normalizedQuery);
+      return matchesFilter && matchesSearch;
+    },
+  );
 }
 
 // Returns a new list ordered by size or name.
