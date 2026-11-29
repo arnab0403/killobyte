@@ -1,0 +1,83 @@
+import driveRequest = require("../shared/drive-request");
+import compressionProcessor = require("./image-compression.processor");
+import compressionRepository = require("./image-compression.repository");
+import type { CompressionJob, CompressionResult, OutputFolder } from "./image-compression.types";
+
+const compressibleMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
+// Protects the server's memory, since each original is held there while it is compressed.
+const maxOriginalBytes = 50 * 1024 * 1024;
+
+// Compresses one image and saves the copy, reporting expected problems as a failed result.
+async function compressImage(
+  accessToken: string,
+  sourceFileId: string,
+  readOutputFolder: () => Promise<OutputFolder>,
+): Promise<CompressionResult> {
+  let name = sourceFileId;
+  // Describes why this image was left without a compressed copy.
+  const fail = (error: string): CompressionResult => ({ success: false, sourceFileId, name, error });
+
+  try {
+    const file = await compressionRepository.fetchFileDetails(accessToken, sourceFileId);
+    name = file.name || sourceFileId;
+
+    if (file.appProperties?.sourceFileId) return fail("This file is already a compressed copy.");
+    if (!compressibleMimeTypes.has(file.mimeType ?? "")) return fail("Only JPEG, PNG, WebP and TIFF can be compressed.");
+    if (Number(file.size ?? 0) > maxOriginalBytes) return fail("This image is larger than 50 MB.");
+
+    const original = await compressionRepository.downloadFile(accessToken, sourceFileId);
+    const compressed = await compressionProcessor.compressToJpeg(original);
+    if (compressed.length >= original.length) return fail("A compressed copy would not be smaller.");
+
+    const folder = await readOutputFolder();
+    const saved = await compressionRepository.saveCompressedImage(accessToken, {
+      folderId: folder.id,
+      sourceFileId,
+      // Swaps the old extension, because the copy is always a JPEG.
+      fileName: `${name.replace(/\.[^.]+$/, "")}-optimised.jpg`,
+      bytes: compressed,
+    });
+    if (!saved.id) throw new Error("Google Drive did not return the uploaded file.");
+
+    return {
+      success: true,
+      sourceFileId,
+      outputFileId: saved.id,
+      name: saved.name || name,
+      webViewLink: saved.webViewLink ?? null,
+      originalBytes: original.length,
+      optimizedBytes: compressed.length,
+      savingPercent: Number(((1 - compressed.length / original.length) * 100).toFixed(1)),
+    };
+  } catch (error) {
+    // A rejected token affects every image, so the whole job stops.
+    if (driveRequest.readErrorStatus(error) === 401) throw error;
+
+    console.error(`Compression failed for ${sourceFileId}:`, error instanceof Error ? error.message : "Unknown error");
+    return fail("This image could not be compressed.");
+  }
+}
+
+// Compresses the chosen images one at a time and summarizes what happened to each.
+async function compressImages(accessToken: string, fileIds: string[]): Promise<CompressionJob> {
+  let outputFolder: OutputFolder | undefined;
+  // Creates the folder only once there is something to put in it.
+  const readOutputFolder = async () =>
+    (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(accessToken));
+
+  const results: CompressionResult[] = [];
+  for (const fileId of fileIds) {
+    results.push(await compressImage(accessToken, fileId, readOutputFolder));
+  }
+
+  const succeeded = results.filter((result) => result.success).length;
+  return {
+    total: results.length,
+    succeeded,
+    failed: results.length - succeeded,
+    ...(outputFolder ? { outputFolder } : {}),
+    results,
+  };
+}
+
+export = { compressImages };

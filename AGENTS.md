@@ -10,9 +10,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## UI design system
 
-- Every page and component must follow the design system defined in `app/globals.css`.
+<!-- This repository is a monorepo: the web app and its global styles live in apps/web. -->
+
+- Every page and component must follow the design system defined in `apps/web/app/globals.css`.
 - Reuse the global color tokens, typography, spacing, radii, and shared component classes instead of introducing conflicting one-off styles.
-- Do not edit `app/globals.css`. Treat it as the source of truth for the entire UI unless the user explicitly asks for a global design-system change.
+- Do not edit `apps/web/app/globals.css`. Treat it as the source of truth for the entire UI unless the user explicitly asks for a global design-system change.
 - Keep the application background white and preserve the established Manrope typography and light color palette.
 
 ## Component readability
