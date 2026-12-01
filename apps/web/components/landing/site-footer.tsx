@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LANDING_GUTTER_CLASSES } from "./landing-layout";
 import { BrandLogo } from "./site-header";
 
 const FOOTER_LINK_GROUPS = [
@@ -26,7 +27,7 @@ const LEGAL_LINKS = ["Terms", "Security", "Cookies"];
 // Site footer with the brand blurb, link columns, and legal links.
 export function SiteFooter() {
   return (
-    <footer className="w-full border-t bg-surface px-6 py-14 md:px-[8%] md:py-20">
+    <footer className={`w-full border-t bg-surface py-14 md:py-20 ${LANDING_GUTTER_CLASSES}`}>
       <div className="grid grid-cols-1 gap-8 pb-8 md:grid-cols-5">
         <div className="flex flex-col gap-3 md:col-span-2">
           <BrandLogo size="sm" />

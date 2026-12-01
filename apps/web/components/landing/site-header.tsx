@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AnimatedLink } from "@/components/motion/animated-action";
 import { HardDrive, User } from "lucide-react";
+import { LANDING_GUTTER_CLASSES } from "./landing-layout";
 
 // Brand mark and wordmark shown at the left of the header and in the footer.
 export function BrandLogo({ size = "md" }: { size?: "md" | "sm" }) {
@@ -26,7 +27,7 @@ export function BrandLogo({ size = "md" }: { size?: "md" | "sm" }) {
 export function SiteHeader() {
   return (
     <header className="fixed top-0 z-50 w-full border-b bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 md:px-8">
+      <div className={`flex h-16 w-full items-center justify-between ${LANDING_GUTTER_CLASSES}`}>
         <div className="flex items-center gap-6">
           <BrandLogo />
           <nav className="hidden items-center gap-6 text-sm md:flex">
