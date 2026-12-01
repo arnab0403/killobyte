@@ -1,11 +1,8 @@
 import driveRequest = require("../shared/drive-request");
 import compressionProcessor = require("./image-compression.processor");
 import compressionRepository = require("./image-compression.repository");
+import compressionRules = require("./image-compression.rules");
 import type { CompressionJob, CompressionResult, OutputFolder } from "./image-compression.types";
-
-const compressibleMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/tiff"]);
-// Protects the server's memory, since each original is held there while it is compressed.
-const maxOriginalBytes = 50 * 1024 * 1024;
 
 // Compresses one image and saves the copy, reporting expected problems as a failed result.
 async function compressImage(
@@ -22,8 +19,10 @@ async function compressImage(
     name = file.name || sourceFileId;
 
     if (file.appProperties?.sourceFileId) return fail("This file is already a compressed copy.");
-    if (!compressibleMimeTypes.has(file.mimeType ?? "")) return fail("Only JPEG, PNG, WebP and TIFF can be compressed.");
-    if (Number(file.size ?? 0) > maxOriginalBytes) return fail("This image is larger than 50 MB.");
+    if (!compressionRules.compressibleMimeTypes.includes(file.mimeType ?? "")) {
+      return fail("Only JPEG, PNG, WebP and TIFF can be compressed.");
+    }
+    if (Number(file.size ?? 0) > compressionRules.maxOriginalBytes) return fail("This image is larger than 50 MB.");
 
     const original = await compressionRepository.downloadFile(accessToken, sourceFileId);
     const compressed = await compressionProcessor.compressToJpeg(original);

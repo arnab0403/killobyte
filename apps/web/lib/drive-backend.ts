@@ -41,16 +41,42 @@ export async function proxyDriveBackendWithSession(request: NextRequest, pathnam
   }
 }
 
+// Streams an anonymous upload to Express, so Next.js never holds the whole file in memory.
+export async function proxyBackendUpload(request: NextRequest, pathname: string) {
+  try {
+    const headers = new Headers();
+    // Express checks the Origin and accepts only supported content types. No cookies are needed.
+    for (const key of ["Origin", "Content-Type"]) {
+      const value = request.headers.get(key);
+      if (value) headers.set(key, value);
+    }
+
+    // Node requires "duplex" for streamed request bodies, but the DOM types do not list it.
+    const requestInit: RequestInit & { duplex: "half" } = {
+      method: "POST",
+      headers,
+      body: request.body,
+      duplex: "half",
+      cache: "no-store",
+    };
+    const upstreamResponse = await fetch(buildDriveBackendUrl(pathname), requestInit);
+
+    const responseHeaders = new Headers();
+    for (const key of ["Content-Type", "Cache-Control"]) {
+      const value = upstreamResponse.headers.get(key);
+      if (value) responseHeaders.set(key, value);
+    }
+    return new Response(upstreamResponse.body, { status: upstreamResponse.status, headers: responseHeaders });
+  } catch {
+    return backendUnavailableResponse("The compression service is unavailable. Try again in a moment.");
+  }
+}
+
 // Explains to the browser that the Express service could not be reached.
-function backendUnavailableResponse() {
-  return Response.json(
-    {
-      error: "BackendUnavailable",
-      message:
-        "The Google Drive service is unavailable. Start the Express server and try again.",
-    },
-    { status: 502 },
-  );
+function backendUnavailableResponse(
+  message = "The Google Drive service is unavailable. Start the Express server and try again.",
+) {
+  return Response.json({ error: "BackendUnavailable", message }, { status: 502 });
 }
 
 // Proxies a JSON request to Express while preserving its status and response body.
