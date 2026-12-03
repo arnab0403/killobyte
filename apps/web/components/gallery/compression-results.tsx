@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, X } from "lucide-react";
 import { AnimatedButton } from "@/components/motion/animated-action";
 import type { DriveImageResult } from "@/lib/drive-types";
-import { connectGoogleDrive } from "./connect-google-drive";
+import { connectGoogleDrive } from "@/lib/api/auth";
 import { formatFileSize } from "./gallery-data";
 import type { CompressionError } from "./use-image-compression";
 

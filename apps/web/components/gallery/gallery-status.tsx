@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertCircle, HardDrive, LoaderCircle, RefreshCw } from "lucide-react";
 import { AnimatedButton } from "@/components/motion/animated-action";
-import { connectGoogleDrive } from "./connect-google-drive";
+import { connectGoogleDrive } from "@/lib/api/auth";
 
 type StatusPanelProps = {
   icon: ReactNode;

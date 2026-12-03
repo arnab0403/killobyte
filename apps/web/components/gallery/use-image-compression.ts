@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { requestDriveCompression } from "@/lib/api/drive";
 import type { DriveApiError, DriveImageJobResponse, DriveImageResult } from "@/lib/drive-types";
 
 // The most images the API accepts in one request.
@@ -21,11 +22,7 @@ type BatchOutcome = { results: DriveImageResult[] } | { error: CompressionError 
 // Sends one batch of images to be compressed and describes what came back.
 async function compressBatch(imageIds: string[]): Promise<BatchOutcome> {
   try {
-    const response = await fetch("/api/drive/image-compression", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imageIds }),
-    });
+    const response = await requestDriveCompression(imageIds);
 
     if (!response.ok) {
       const { error, message } = (await response.json()) as DriveApiError;

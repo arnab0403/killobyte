@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { DriveImageJob } from "@/components/drive/drive-image-job";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Drive Optimization — Killobyte",
 };
 
-// Runs the real Express-backed Google Drive image optimization workflow.
+// Sends old quick-job links to the gallery where users select images first.
 export default function DriveJobPage() {
-  return <DriveImageJob />;
+  redirect("/gallery");
 }

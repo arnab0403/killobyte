@@ -17,4 +17,9 @@ async function ensureIndexes() {
   await jobs().createIndex({ userId: 1, startedAt: -1 });
 }
 
-export = { results, jobs, ensureIndexes };
+// Finds the most recent batch so the account endpoint can report its state.
+function findLatestJobByUser(userId: string) {
+  return jobs().find({ userId }).sort({ startedAt: -1 }).limit(1).next();
+}
+
+export = { results, jobs, ensureIndexes, findLatestJobByUser };

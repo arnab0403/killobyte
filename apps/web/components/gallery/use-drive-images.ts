@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { requestDriveImages } from "@/lib/api/drive";
 import type { DriveApiError, DriveImageListResponse } from "@/lib/drive-types";
 import { toGalleryImage, type GalleryImage } from "./gallery-data";
 
@@ -18,8 +19,7 @@ const LOAD_FAILURE_MESSAGE = "Your Drive images could not be loaded.";
 
 // Asks the API for one page of Drive images and describes the outcome for the screen.
 async function fetchImagePage(pageToken: string | null, signal?: AbortSignal): Promise<DriveImagesState> {
-  const query = pageToken ? `?${new URLSearchParams({ pageToken })}` : "";
-  const response = await fetch(`/api/drive/images${query}`, { cache: "no-store", signal: signal ?? null });
+  const response = await requestDriveImages(pageToken, signal);
   if (response.status === 401) return { status: "needs-connection" };
 
   if (!response.ok) {

@@ -8,6 +8,7 @@ import databaseService = require("./modules/database/database.service");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
+import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
 
 // Opens MongoDB before requests can create sessions or update user records.
@@ -17,7 +18,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/images", "/api/image-compression"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression"];
 
   app.use(cookieParser());
 
@@ -40,6 +41,7 @@ async function startServer() {
   app.use(personalPaths, authSession.createSessionMiddleware(client, dbName));
 
   app.use("/api/auth", createAuthRouter());
+  app.use("/api/me", createMeRouter());
   app.use("/api/images", createImageRouter());
   app.use("/api/image-compression", createImageCompressionRouter());
   // Anonymous local compression does not need a Google account or session.

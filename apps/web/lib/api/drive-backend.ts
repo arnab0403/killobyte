@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { readSessionCookieHeader } from "./session-cookie";
 
-const DEFAULT_DRIVE_BACKEND_URL = "http://localhost:3001";
+const DEFAULT_DRIVE_BACKEND_URL = "http://localhost:5001";
 
 // Resolves a backend path against the configured Express service origin.
 export function buildDriveBackendUrl(pathname: string) {

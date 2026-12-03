@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { requestLocalCompression } from "@/lib/api/local-compression";
 import { readImageType, readRejectionReason } from "./local-compression-files";
 
 export type LocalImageState =
@@ -24,11 +25,7 @@ export function isAwaitingCompression({ state }: LocalImage) {
 // Uploads one image and describes what came back.
 async function requestCompression(file: File): Promise<LocalImageState> {
   try {
-    const response = await fetch("/api/local-compression", {
-      method: "POST",
-      headers: { "Content-Type": readImageType(file) ?? "" },
-      body: file,
-    });
+    const response = await requestLocalCompression(file, readImageType(file) ?? "");
 
     if (!response.ok) {
       const { message } = (await response.json()) as { message: string };
