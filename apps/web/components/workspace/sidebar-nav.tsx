@@ -2,28 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArrowLeftRight,
-  Images,
-  KeyRound,
-  LayoutGrid,
-  Settings,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ArrowLeftRight, Images, LayoutGrid } from "lucide-react";
 
 const NAV_ITEMS = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutGrid, showInSidebar: false },
-  { label: "Drive Gallery", href: "/gallery", icon: Images, showInSidebar: true },
-  { label: "Compressor", href: "/compressor", icon: SlidersHorizontal, showInSidebar: false },
-  { label: "Activity & Jobs", href: "/activity", icon: ArrowLeftRight, showInSidebar: true },
-  { label: "Privacy & Keys", href: "/privacy", icon: KeyRound, showInSidebar: false },
-  { label: "Settings", href: "/settings", icon: Settings, showInSidebar: false },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutGrid },
+  { label: "Drive Gallery", href: "/gallery", icon: Images },
+  { label: "Activity & Jobs", href: "/activity", icon: ArrowLeftRight },
 ];
-
-const visibleNavItems = NAV_ITEMS.filter(
-  // Keeps existing destinations available for future sidebar changes.
-  ({ showInSidebar }) => showInSidebar,
-);
 
 // Main workspace navigation that highlights the page the user is currently on.
 export function SidebarNav() {
@@ -31,7 +16,7 @@ export function SidebarNav() {
 
   return (
     <nav className="flex flex-col gap-1">
-      {visibleNavItems.map(({ label, href, icon: Icon }) => {
+      {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
         // Sub-pages such as /compressor/running keep their parent section highlighted.
         const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
 

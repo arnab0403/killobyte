@@ -1,7 +1,8 @@
-import { EllipsisVertical, ShieldCheck, User } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { driveAccount } from "@/components/dashboard/dashboard-mock-data";
+import type { CurrentSession } from "@/lib/api/server-session";
 import { SidebarNav } from "./sidebar-nav";
+import { UserAvatar } from "./user-avatar";
 
 // Circular brand mark shown beside the product name.
 function BrandMark() {
@@ -23,29 +24,30 @@ function BrandMark() {
 }
 
 // Signed-in account row at the bottom of the sidebar.
-function AccountRow() {
+function AccountRow({ user, driveStatus }: {
+  user: CurrentSession["user"];
+  driveStatus: CurrentSession["drive"]["status"];
+}) {
   return (
-    <div className="flex cursor-pointer items-center justify-between rounded-lg p-2 transition-colors hover:bg-surface-muted">
+    <div className="flex items-center gap-2.5 rounded-lg p-2">
       <div className="flex items-center gap-2.5">
-        <div className="flex size-8 items-center justify-center rounded-full bg-surface-muted text-tertiary">
-          <User className="size-[18px]" />
-        </div>
+        <UserAvatar name={user.name} avatarUrl={user.avatarUrl} className="size-8" />
         <div className="flex flex-col">
-          <span className="text-xs font-semibold text-foreground">
-            {driveAccount.email}
-          </span>
+          <span className="max-w-45 truncate text-xs font-semibold text-foreground">{user.email}</span>
           <span className="text-[10px] font-medium uppercase tracking-wider text-secondary">
-            Standard Access
+            {driveStatus === "connected" ? "Drive connected" : "Drive needs connection"}
           </span>
         </div>
       </div>
-      <EllipsisVertical className="size-[18px] text-secondary" />
     </div>
   );
 }
 
 // Keeps workspace navigation and account details accessible beside desktop pages.
-export function AppSidebar() {
+export function AppSidebar({ user, driveStatus }: {
+  user: CurrentSession["user"];
+  driveStatus: CurrentSession["drive"]["status"];
+}) {
   return (
     <aside className="fixed left-0 top-0 z-50 hidden h-full w-72 flex-col justify-between border-r border-border/50 bg-surface p-5 lg:flex">
       <div className="flex flex-col gap-5">
@@ -66,9 +68,9 @@ export function AppSidebar() {
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2 rounded-lg border border-transparent bg-surface-muted px-3 py-2 text-tertiary">
           <ShieldCheck className="size-[17px]" />
-          <span className="text-xs font-semibold">WASM Sandboxed: Zero-Upload</span>
+          <span className="text-xs font-semibold">Original Drive files unchanged</span>
         </div>
-        <AccountRow />
+        <AccountRow user={user} driveStatus={driveStatus} />
       </div>
     </aside>
   );

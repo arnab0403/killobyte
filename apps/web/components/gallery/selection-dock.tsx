@@ -5,7 +5,6 @@ import { AnimatedButton } from "@/components/motion/animated-action";
 type SelectionDockProps = {
   selectedCount: number;
   selectedTotalMegabytes: number;
-  estimatedSavingsMegabytes: number;
   // Text describing the running job, or null when nothing is being compressed.
   progressLabel: string | null;
   onClear: () => void;
@@ -17,7 +16,6 @@ type SelectionDockProps = {
 export function SelectionDock({
   selectedCount,
   selectedTotalMegabytes,
-  estimatedSavingsMegabytes,
   progressLabel,
   onClear,
   onCompress,
@@ -45,7 +43,7 @@ export function SelectionDock({
           <div className="text-[13px] tabular-nums text-white/75">
             {Math.round(selectedTotalMegabytes)} MB ·{" "}
             <span className="font-medium text-white">
-              could save ~{Math.round(estimatedSavingsMegabytes)} MB
+              selected image size
             </span>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DriveConnectionCard } from "@/components/dashboard/drive-connection-card";
+import { AccountSummaryCards } from "@/components/dashboard/account-summary-cards";
+import { UserAvatar } from "@/components/workspace/user-avatar";
 import { getCurrentSession } from "@/lib/api/server-session";
 
 export const metadata: Metadata = {
@@ -17,9 +19,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   return (
     <>
-      <div className="flex flex-col gap-2 border-b pb-6">
-        <h1 className="text-3xl font-semibold tracking-tight">Welcome, {session.user.name}</h1>
-        <p className="text-sm">Choose images from Google Drive to make smaller copies.</p>
+      <div className="flex items-center gap-4 border-b pb-6">
+        <UserAvatar name={session.user.name} avatarUrl={session.user.avatarUrl} className="size-14" />
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight">Welcome, {session.user.name}</h1>
+          <p className="text-sm">{session.user.email}</p>
+        </div>
       </div>
       {driveError && (
         <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
@@ -29,6 +34,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </p>
       )}
       <DriveConnectionCard status={session.drive.status} />
+      <AccountSummaryCards stats={session.stats} currentJob={session.currentJob} />
+      <p className="text-xs text-secondary">Your original Drive images remain in place. The size shown above compares them with their optimized copies.</p>
     </>
   );
 }

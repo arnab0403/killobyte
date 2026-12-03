@@ -6,7 +6,6 @@ import { HowItWorksSection } from "@/components/landing/how-it-works-section";
 import { LocalDropzoneSection } from "@/components/landing/local-dropzone-section";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
-import { TestimonialsSection } from "@/components/landing/testimonials-section";
 
 // Marketing landing page served at "/", composed from the landing sections.
 export default function Home() {
@@ -19,7 +18,6 @@ export default function Home() {
         <HowItWorksSection />
         <FeatureGridSection />
         <LocalDropzoneSection />
-        <TestimonialsSection />
         <FinalCtaSection />
       </main>
       <SiteFooter />

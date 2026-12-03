@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Killobyte — Private Google Drive Image Compactor",
   description:
-    "Free up Google Drive storage by compressing photos entirely in your browser with WebAssembly. Zero cloud uploads.",
+    "Choose Google Drive images to optimize, keep the originals, and track the size saved in smaller copies.",
 };
 
 // Applies the shared fonts, global design system, and shadcn compatibility styles to every route.

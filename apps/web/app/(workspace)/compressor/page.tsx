@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { CompressorWorkspace } from "@/components/compressor/compressor-workspace";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Compressor — Killobyte",
 };
 
-// Compressor page where users choose codec, quality, and preset for the selected batch.
+// Sends legacy compressor links to the real Drive image selection flow.
 export default function CompressorPage() {
-  return <CompressorWorkspace />;
+  redirect("/gallery");
 }

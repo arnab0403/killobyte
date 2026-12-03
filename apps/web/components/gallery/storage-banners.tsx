@@ -1,6 +1,6 @@
 import { Minimize2 } from "lucide-react";
 import { AnimatedButton } from "@/components/motion/animated-action";
-import { EXPECTED_SAVINGS_RATIO, formatMegabytes } from "./gallery-data";
+import { formatMegabytes } from "./gallery-data";
 
 type StorageBannersProps = {
   largeImageCount: number;
@@ -8,14 +8,12 @@ type StorageBannersProps = {
   onSelectLargeImages: () => void;
 };
 
-// Summary of how much space compressing the large images could free.
+// Points out large images without guessing how much compression will save.
 export function StorageBanners({
   largeImageCount,
   largeImagesTotalMegabytes,
   onSelectLargeImages,
 }: StorageBannersProps) {
-  const reclaimableMegabytes = largeImagesTotalMegabytes * EXPECTED_SAVINGS_RATIO;
-
   return (
     <div className="flex w-full flex-col gap-3">
       {largeImageCount > 0 && (
@@ -31,8 +29,7 @@ export function StorageBanners({
               <span className="text-secondary">
                 {" "}
                 {largeImageCount === 1 ? "is" : "are"} taking{" "}
-                {formatMegabytes(largeImagesTotalMegabytes)}. Compress them to
-                free ~{Math.round(reclaimableMegabytes)} MB.
+                {formatMegabytes(largeImagesTotalMegabytes)}. Select them to make smaller copies.
               </span>
             </div>
           </div>

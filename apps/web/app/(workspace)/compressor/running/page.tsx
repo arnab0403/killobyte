@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { BatchProgressView } from "@/components/batch-progress/batch-progress-view";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Compressing Batch — Killobyte",
 };
 
-// Live progress page shown while a batch of images is being compressed.
+// Sends legacy simulated progress links to the real Drive gallery.
 export default function BatchRunningPage() {
-  return <BatchProgressView />;
+  redirect("/gallery");
 }

@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
   DEFAULT_THUMBNAIL_SIZE_PIXELS,
-  EXPECTED_SAVINGS_RATIO,
   filterImages,
   isLargeImage,
   sortImages,
@@ -202,7 +201,6 @@ export function GalleryView({
           <SelectionDock
             selectedCount={selectedImages.length}
             selectedTotalMegabytes={selectedTotalMegabytes}
-            estimatedSavingsMegabytes={selectedTotalMegabytes * EXPECTED_SAVINGS_RATIO}
             progressLabel={readProgressLabel(compression)}
             onClear={clearSelection}
             onCompress={compressSelectedImages}

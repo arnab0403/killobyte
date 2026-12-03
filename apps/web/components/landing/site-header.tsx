@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AnimatedLink } from "@/components/motion/animated-action";
-import { HardDrive, User } from "lucide-react";
+import { HardDrive } from "lucide-react";
 import { LANDING_GUTTER_CLASSES } from "./landing-layout";
 
 // Brand mark and wordmark shown at the left of the header and in the footer.
@@ -35,10 +35,10 @@ export function SiteHeader() {
               Product
             </Link>
             <Link
-              href="#"
+              href="/#how-it-works"
               className="font-medium text-secondary transition-colors hover:text-foreground"
             >
-              Docs
+              How it works
             </Link>
           </nav>
         </div>
@@ -54,11 +54,8 @@ export function SiteHeader() {
             href="/connect"
             className="hidden min-h-9 px-3 py-2 sm:inline-flex"
           >
-            Connect Google Drive
+            Get started
           </AnimatedLink>
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <User className="size-4" />
-          </span>
         </div>
       </div>
     </header>

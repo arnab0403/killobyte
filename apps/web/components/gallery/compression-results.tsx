@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, X } from "lucide-react";
-import { AnimatedButton } from "@/components/motion/animated-action";
+import { AnimatedButton, AnimatedLink } from "@/components/motion/animated-action";
 import type { DriveImageResult } from "@/lib/drive-types";
 import { connectGoogleDrive } from "@/lib/api/auth";
 import { formatFileSize } from "./gallery-data";
@@ -105,6 +105,7 @@ export function CompressionResults({ results, error, onDismiss }: CompressionRes
           ))}
         </ul>
       )}
+      {savedCount > 0 && <AnimatedLink href="/dashboard" className="mt-4">View updated totals</AnimatedLink>}
     </section>
   );
 }

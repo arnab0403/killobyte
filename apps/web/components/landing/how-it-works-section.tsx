@@ -2,67 +2,43 @@ import { LandingCard } from "./landing-card";
 import { RiseIn } from "@/components/motion/rise-in";
 import { SectionEyebrow } from "./section-eyebrow";
 
-const ARCHITECTURE_STEPS = [
+const WORKFLOW_STEPS = [
   {
     number: "01",
-    title: "Direct Google Drive Sync",
-    description:
-      "Securely authenticate via official Google OAuth with strictly read/write granular scopes for requested directories only. No blanket access.",
-    detail: "drive.file (per-file permissions)",
+    title: "Sign in with Google",
+    description: "Create your Killobyte account with your verified Google identity.",
   },
   {
     number: "02",
-    title: "In-Browser WASM Engine",
-    description:
-      "Raw bytes stream directly into client RAM. High-performance WebAssembly executes libvips, MozJPEG, and AVIF encoding entirely in your CPU/GPU cores.",
-    detail: "0 bytes egress to third-party clouds",
+    title: "Connect your Drive",
+    description: "Grant access to browse your images and save optimized copies to Drive.",
   },
   {
     number: "03",
-    title: "Safe Atomic Replace & Backup",
-    description:
-      "Preserves camera EXIF dates, GPS coordinates, and color profiles. Files overwrite only after verification checksum passes, with optional auto-backup vault.",
-    detail: "Atomic SHA-256 integrity verification",
+    title: "Choose and optimize",
+    description: "Select images in the gallery. We create smaller JPEG copies and keep the originals unchanged.",
   },
 ];
 
-// Explains the three-step zero-knowledge architecture that keeps media on the device.
+// Explains the actual sign-in, connection, and selected-image workflow.
 export function HowItWorksSection() {
   return (
-    <section className="w-full border-y bg-surface px-6 py-16 md:px-[8%] md:py-28">
+    <section id="how-it-works" className="w-full border-y bg-surface px-6 py-16 md:px-[8%] md:py-28">
       <div className="mx-auto max-w-6xl">
-        <RiseIn
-          revealOnScroll
-          className="flex flex-col justify-between gap-4 pb-8 md:flex-row md:items-end"
-        >
-          <div>
-            <SectionEyebrow className="mb-1">Zero-Knowledge Sandbox</SectionEyebrow>
-            <h2 className="text-[32px] leading-10">
-              How Killobyte works without touching your privacy
-            </h2>
-          </div>
-          <p className="max-w-md text-sm leading-6">
-            Traditional compression services ingest your personal media into
-            external servers. Killobyte runs entirely inside your browser via
-            compiled C++ and Rust engines.
-          </p>
+        <RiseIn revealOnScroll className="mb-8">
+          <SectionEyebrow className="mb-1">How it works</SectionEyebrow>
+          <h2 className="text-[32px] leading-10">Three steps to smaller image copies</h2>
         </RiseIn>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {ARCHITECTURE_STEPS.map((step, index) => (
+        <div className="grid gap-3 md:grid-cols-3">
+          {WORKFLOW_STEPS.map((step, index) => (
             <RiseIn key={step.number} revealOnScroll className="h-full" delaySeconds={index * 0.05}>
-            <LandingCard>
-              <div>
-                <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-accent/15 bg-accent/10 font-mono text-xs font-bold ui-accent-ink">
-                  {step.number}
+              <LandingCard>
+                <div className="flex flex-col gap-3">
+                  <span className="font-mono text-xs font-bold ui-accent-ink">{step.number}</span>
+                  <h3 className="text-lg">{step.title}</h3>
+                  <p className="text-sm leading-6">{step.description}</p>
                 </div>
-                <h3 className="mb-1 text-lg">{step.title}</h3>
-                <p className="mb-3 text-[13px] leading-5">{step.description}</p>
-              </div>
-              <code className="rounded border bg-surface p-2 font-mono text-[11px] text-secondary">
-                {step.detail}
-              </code>
-            </LandingCard>
+              </LandingCard>
             </RiseIn>
           ))}
         </div>

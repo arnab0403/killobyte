@@ -1,13 +1,12 @@
 import { AnimatedLink } from "@/components/motion/animated-action";
-import { Cpu, FileUp, HardDrive, Lock, ShieldCheck } from "lucide-react";
+import { FileUp, HardDrive, Lock, ShieldCheck } from "lucide-react";
 import * as motion from "motion/react-client";
-import { FidelityComparisonDemo } from "./fidelity-comparison-demo";
 import "./hero-section.css";
 
 const TRUST_SIGNALS = [
-  { icon: Lock, label: "Client-Side Sandbox" },
-  { icon: Cpu, label: "WebAssembly 4.8x Speed" },
-  { icon: ShieldCheck, label: "Google Drive REST Scoped" },
+  { icon: Lock, label: "Google account sign-in" },
+  { icon: ShieldCheck, label: "Originals stay unchanged" },
+  { icon: HardDrive, label: "Optimized copies in Drive" },
 ];
 
 const INTRO_ENTRANCE = {
@@ -19,7 +18,7 @@ const INTRO_TRANSITION = { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const };
 const REDUCED_MOTION_CLASSES = "motion-reduce:transform-none! motion-reduce:opacity-100! motion-reduce:filter-none!";
 const FOCUS_REVEAL_CLASSES = "focus-within:transform-none! focus-within:opacity-100! focus-within:filter-none!";
 
-// Top-of-page pitch that fills the first screen, followed by the live fidelity demo.
+// Top-of-page pitch that directs visitors into the Google sign-in flow.
 export function HeroSection() {
   return (
     <section className="relative w-full overflow-hidden bg-background px-5 pb-20 md:px-[8%] md:pb-28">
@@ -29,15 +28,6 @@ export function HeroSection() {
 
       <div className="relative mx-auto flex max-w-6xl flex-col items-center text-center">
         <HeroIntro />
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.4, ease: INTRO_TRANSITION.ease }}
-          className={`w-full ${REDUCED_MOTION_CLASSES} ${FOCUS_REVEAL_CLASSES}`}
-        >
-          <FidelityComparisonDemo />
-        </motion.div>
       </div>
     </section>
   );
@@ -54,9 +44,9 @@ function HeroIntro() {
       >
         <span className="size-2 shrink-0 rounded-full bg-accent" />
         <span className="font-semibold text-foreground">
-          Private Drive Compactor
+          Google Drive Image Optimizer
         </span>
-        <span className="text-secondary">— Client-Side WASM execution</span>
+        <span className="text-secondary">— Your originals stay unchanged</span>
       </motion.div>
 
       <motion.h1
@@ -64,15 +54,15 @@ function HeroIntro() {
         transition={{ ...INTRO_TRANSITION, delay: 0.08 }}
         className={`max-w-4xl text-balance text-[clamp(2.5rem,6.2vw,5rem)] font-semibold leading-[1.06] tracking-[-0.05em] ${REDUCED_MOTION_CLASSES}`}
       >
-        Free up your Google Drive storage{" "}
-        <span className="ui-accent-ink">without losing your memories.</span>
+        Make smaller copies of your Google Drive images{" "}
+        <span className="ui-accent-ink">while keeping your originals.</span>
       </motion.h1>
       <motion.p
         {...INTRO_ENTRANCE}
         transition={{ ...INTRO_TRANSITION, delay: 0.18 }}
         className={`mt-4 text-base leading-7 text-secondary md:text-xl ${REDUCED_MOTION_CLASSES}`}
       >
-        Your photos. Smaller sizes. More space.
+        Sign in, connect Drive, and choose the images you want to optimize.
       </motion.p>
 
       <motion.div
@@ -82,10 +72,7 @@ function HeroIntro() {
       >
         <AnimatedLink href="/connect" className="group min-h-11 px-4 sm:px-5">
           <HardDrive className="size-5" />
-          <span>Connect Google Drive</span>
-          <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-normal text-white sm:text-[11px]">
-            Zero cloud uploads
-          </span>
+          <span>Get started with Google</span>
         </AnimatedLink>
         <AnimatedLink
           href="#drag-drop-zone"
