@@ -1,5 +1,6 @@
 import util = require("node:util");
 import authService = require("./auth.service");
+import authToken = require("./auth.token");
 import type { CookieOptions, Request, Response } from "express";
 import type { Session } from "express-session";
 import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
@@ -14,7 +15,7 @@ type AuthControllerOptions = {
 declare module "express-session" {
   interface SessionData {
     googleSignIn?: GoogleSignInAttempt;
-    user?: AuthUser;
+    user?: Pick<AuthUser, "id">;
     driveAccess?: DriveAccess;
   }
 }
@@ -39,7 +40,7 @@ function createAuthController({
   async function redirectToGoogle(request: Request, response: Response, includeDriveAccess: boolean) {
     try {
       const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDriveAccess);
-      if (includeDriveAccess && request.session.user) attempt.expectedUserId = request.session.user.id;
+      if (includeDriveAccess && request.authUser) attempt.expectedUserId = request.authUser.id;
       request.session.googleSignIn = attempt;
       await saveSession(request.session);
       response.redirect(url);
@@ -55,7 +56,7 @@ function createAuthController({
 
   // Starts a sign-in that also asks permission to view Drive images and save compressed copies.
   async function startDriveConnect(request: Request, response: Response) {
-    if (!request.session.user) {
+    if (!request.authUser) {
       response.redirect(connectUrl);
       return;
     }
@@ -84,9 +85,13 @@ function createAuthController({
       const { user, driveAccess } = await authService.completeGoogleSignIn(redirectUri, code, attempt);
       // Give the signed-in browser a new session ID so the pre-login cookie cannot act as the user.
       await util.promisify(request.session.regenerate.bind(request.session))();
-      request.session.user = user;
+      request.session.user = { id: user.id };
       if (driveAccess) request.session.driveAccess = driveAccess;
       await saveSession(request.session);
+      response.cookie(authToken.authCookieName, authToken.issueUserToken(user.id, request.sessionID), {
+        ...sessionCookieOptions,
+        maxAge: authToken.tokenLifetimeSeconds * 1000,
+      });
       // Returns people who connected Drive to their images.
       response.redirect(driveAccess ? galleryUrl : dashboardUrl);
     } catch (callbackError) {
@@ -103,9 +108,10 @@ function createAuthController({
 
   // Returns the account associated with this browser's session cookie.
   function getSession(request: Request, response: Response) {
+    const user = request.authUser ?? null;
     response.json({
-      user: request.session.user ?? null,
-      drive: authService.describeDriveAccess(request.session.driveAccess),
+      user,
+      drive: authService.describeDriveAccess(user ? request.session.driveAccess : undefined),
     });
   }
 
@@ -117,7 +123,8 @@ function createAuthController({
     }
 
     await util.promisify(request.session.destroy.bind(request.session))();
-    response.clearCookie(sessionCookieName, sessionCookieOptions).sendStatus(204);
+    response.clearCookie(sessionCookieName, sessionCookieOptions);
+    response.clearCookie(authToken.authCookieName, sessionCookieOptions).sendStatus(204);
   }
 
   return { startGoogleSignIn, startDriveConnect, finishGoogleSignIn, getSession, signOut };

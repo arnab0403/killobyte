@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { readSessionCookieHeader } from "@/lib/api/session-cookie";
+import { readAuthenticationCookieHeader } from "@/lib/api/session-cookie";
 import { buildDriveBackendUrl } from "@/lib/api/drive-backend";
 
 // Paths that send the browser to or from Google, so failures must redirect instead of returning JSON.
@@ -18,7 +18,7 @@ async function proxySignIn(request: NextRequest, path: string) {
     }
 
     const headers = new Headers({ "X-Forwarded-Proto": request.nextUrl.protocol.slice(0, -1) });
-    const sessionCookie = readSessionCookieHeader(request);
+    const sessionCookie = readAuthenticationCookieHeader(request);
     const origin = request.headers.get("Origin");
     if (sessionCookie) headers.set("Cookie", sessionCookie);
     if (origin && request.method === "POST") headers.set("Origin", origin);

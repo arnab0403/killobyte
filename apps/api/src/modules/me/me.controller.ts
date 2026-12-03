@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 
 // Returns only the signed-in user's profile, Drive status, and usage totals.
 async function getAccount(request: Request, response: Response) {
-  const userId = request.session.user?.id;
+  const userId = request.authUser?.id;
   if (!userId) {
     response.status(401).json({ error: "NotSignedIn", message: "Sign in to continue." });
     return;

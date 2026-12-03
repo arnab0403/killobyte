@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { readSessionCookieHeader } from "./session-cookie";
+import { readAuthenticationCookieHeader } from "./session-cookie";
 
 const DEFAULT_DRIVE_BACKEND_URL = "http://localhost:5001";
 
@@ -13,8 +13,8 @@ export function buildDriveBackendUrl(pathname: string) {
 export async function proxyDriveBackendWithSession(request: NextRequest, pathname: string) {
   try {
     const headers = new Headers();
-    const sessionCookie = readSessionCookieHeader(request);
-    if (sessionCookie) headers.set("Cookie", sessionCookie);
+    const authenticationCookies = readAuthenticationCookieHeader(request);
+    if (authenticationCookies) headers.set("Cookie", authenticationCookies);
     // Express checks the browser's Origin and reads the JSON body on requests that change data.
     if (request.method === "POST") {
       for (const key of ["Origin", "Content-Type"]) {

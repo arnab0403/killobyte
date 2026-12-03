@@ -4,6 +4,7 @@ import morgan = require("morgan");
 import process = require("node:process");
 import createAuthRouter = require("./modules/auth/auth.routes");
 import authSession = require("./modules/auth/auth.session");
+import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
@@ -40,12 +41,13 @@ async function startServer() {
 
   // Shares one persistent store across every signed-in module.
   app.use(personalPaths, authSession.createSessionMiddleware(client, dbName));
+  app.use(personalPaths, authToken.loadAuthenticatedUser);
 
   app.use("/api/auth", createAuthRouter());
-  app.use("/api/me", createMeRouter());
-  app.use("/api/images", createImageRouter());
-  app.use("/api/image-compression", createImageCompressionRouter());
-  app.use("/api/jobs", createOptimizationRouter());
+  app.use("/api/me", authToken.requireAuthenticatedUser, createMeRouter());
+  app.use("/api/images", authToken.requireAuthenticatedUser, createImageRouter());
+  app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
+  app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());
 

@@ -29,7 +29,7 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
     }
 
     const driveAccess = driveRequest.requireDriveAccess(request, response);
-    const userId = request.session.user?.id;
+    const userId = request.authUser?.id;
     if (!driveAccess || !userId) return;
 
     if (!driveAccess.canUpload) {
