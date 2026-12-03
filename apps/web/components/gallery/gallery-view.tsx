@@ -157,7 +157,7 @@ export function GalleryView({
 
       {visibleImages.length === 0 ? (
         <p className="rounded-xl border border-dashed bg-surface/45 px-4 py-16 text-center text-sm">
-          No images match your search or filter.
+          {images.length === 0 ? "No images available to compress." : "No images match your search or filter."}
         </p>
       ) : viewMode === "grid" ? (
         <section

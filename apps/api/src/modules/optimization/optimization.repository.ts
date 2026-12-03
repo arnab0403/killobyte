@@ -13,10 +13,35 @@ function jobs() {
   return databaseService.getDatabase().collection<OptimizationJobRecord>("optimizationJobs");
 }
 
-// Prevents duplicate per-image totals and supports recent jobs by user.
+// Prevents duplicate totals and supports lookups for gallery pages and recent jobs.
 async function ensureIndexes() {
   await results().createIndex({ userId: 1, sourceFileId: 1 }, { unique: true });
+  await results().createIndex({ userId: 1, outputFileId: 1 });
   await jobs().createIndex({ userId: 1, startedAt: -1 });
+}
+
+// Finds successful originals and copies associated with the current user's Drive page.
+async function findOptimizedFileIds(userId: string, pageFileIds: string[]) {
+  const optimizedFileIds = new Set<string>();
+  if (pageFileIds.length === 0) return optimizedFileIds;
+
+  const matches = await results().find({
+    userId,
+    $or: [
+      { sourceFileId: { $in: pageFileIds } },
+      { outputFileId: { $in: pageFileIds } },
+    ],
+  }).project<Pick<OptimizationResultRecord, "sourceFileId" | "outputFileId">>({
+    _id: 0,
+    sourceFileId: 1,
+    outputFileId: 1,
+  }).toArray();
+
+  for (const { sourceFileId, outputFileId } of matches) {
+    optimizedFileIds.add(sourceFileId);
+    optimizedFileIds.add(outputFileId);
+  }
+  return optimizedFileIds;
 }
 
 // Opens a job before any image is downloaded or saved to Drive.
@@ -110,6 +135,7 @@ async function findRecentJobsByUser(userId: string) {
 
 export = {
   ensureIndexes,
+  findOptimizedFileIds,
   createJob,
   appendJobResult,
   upsertSuccessfulImage,
