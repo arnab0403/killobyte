@@ -56,9 +56,6 @@ export function GalleryView({
   const [activeFilter, setActiveFilter] = useState<FilterId>("all");
   const [sortOrder, setSortOrder] = useState<SortOrder>("largest");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [thumbnailSizePixels, setThumbnailSizePixels] = useState(
-    DEFAULT_THUMBNAIL_SIZE_PIXELS,
-  );
   const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
   const lastClickedIdRef = useRef<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -71,6 +68,10 @@ export function GalleryView({
   const largeImages = images.filter(isLargeImage);
   const selectedImages = images.filter((image) => selectedIds.has(image.id));
   const selectedTotalMegabytes = totalMegabytes(selectedImages);
+  const selectedVisibleCount = visibleImages.filter(
+    // Counts only selections represented by the toolbar checkbox.
+    (image) => selectedIds.has(image.id),
+  ).length;
 
   // Selects or deselects one image; with Shift held, selects everything between it and the last click.
   function toggleSelection(imageId: string, isRangeSelect: boolean) {
@@ -96,13 +97,23 @@ export function GalleryView({
     });
   }
 
-  // Selects exactly the loaded images that match the current search and format filter.
-  function selectVisibleImages() {
-    const visibleIds = visibleImages.map(
-      // Uses the same file ID as the individual card and row checkboxes.
-      (image) => image.id,
-    );
-    setSelectedIds(new Set(visibleIds));
+  // Selects the current results when checked and clears those results when unchecked.
+  function changeVisibleSelection(isSelected: boolean) {
+    if (isSelected) {
+      const visibleIds = visibleImages.map(
+        // Uses the same file ID as the individual card and row checkboxes.
+        (image) => image.id,
+      );
+      setSelectedIds(new Set(visibleIds));
+      return;
+    }
+
+    // Keeps selections outside the current search or filter when unchecking visible results.
+    setSelectedIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+      for (const { id } of visibleImages) nextIds.delete(id);
+      return nextIds;
+    });
   }
 
   // Replaces the selection with every large image in the library.
@@ -157,12 +168,11 @@ export function GalleryView({
         />
         <GalleryToolbar
           viewMode={viewMode}
-          thumbnailSizePixels={thumbnailSizePixels}
-          hasVisibleImages={visibleImages.length > 0}
-          onSelectVisibleImages={selectVisibleImages}
+          visibleImageCount={visibleImages.length}
+          selectedVisibleCount={selectedVisibleCount}
+          onVisibleSelectionChange={changeVisibleSelection}
           onSelectLargeImages={selectLargeImages}
           onViewModeChange={setViewMode}
-          onThumbnailSizeChange={setThumbnailSizePixels}
         />
       </div>
 
@@ -174,7 +184,7 @@ export function GalleryView({
         <section
           className="grid gap-5 pt-2"
           style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${thumbnailSizePixels}px), 1fr))`,
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${DEFAULT_THUMBNAIL_SIZE_PIXELS}px), 1fr))`,
           }}
         >
           {visibleImages.map((image) => (
