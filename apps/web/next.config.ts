@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "**.googleusercontent.com" }],
+  },
   logging: {
     incomingRequests: {
       ignore: [/\/api\/auth\/google\/callback/],
