@@ -2,6 +2,7 @@ import { AnimatedLink } from "@/components/motion/animated-action";
 import { Cpu, FileUp, HardDrive, Lock, ShieldCheck } from "lucide-react";
 import * as motion from "motion/react-client";
 import { FidelityComparisonDemo } from "./fidelity-comparison-demo";
+import "./hero-section.css";
 
 const TRUST_SIGNALS = [
   { icon: Lock, label: "Client-Side Sandbox" },
@@ -24,7 +25,7 @@ export function HeroSection() {
     <section className="relative w-full overflow-hidden bg-background px-5 pb-20 md:px-[8%] md:pb-28">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] opacity-40 [background-size:24px_24px]" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[580px] bg-[radial-gradient(ellipse_at_50%_10%,color-mix(in_srgb,var(--accent)_11%,transparent),transparent_67%)]" />
+      <div aria-hidden="true" className="hero-ambient-light" />
 
       <div className="relative mx-auto flex max-w-6xl flex-col items-center text-center">
         <HeroIntro />
