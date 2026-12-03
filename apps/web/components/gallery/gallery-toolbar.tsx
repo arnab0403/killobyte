@@ -11,22 +11,34 @@ export type ViewMode = "grid" | "list";
 type GalleryToolbarProps = {
   viewMode: ViewMode;
   thumbnailSizePixels: number;
+  hasVisibleImages: boolean;
+  onSelectVisibleImages: () => void;
   onSelectLargeImages: () => void;
   onViewModeChange: (viewMode: ViewMode) => void;
   onThumbnailSizeChange: (sizePixels: number) => void;
 };
 
-// Bulk-select shortcut on the left; thumbnail size slider and grid/list toggle on the right.
+// Groups bulk-selection shortcuts with the thumbnail size and gallery view controls.
 export function GalleryToolbar({
   viewMode,
   thumbnailSizePixels,
+  hasVisibleImages,
+  onSelectVisibleImages,
   onSelectLargeImages,
   onViewModeChange,
   onThumbnailSizeChange,
 }: GalleryToolbarProps) {
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b py-1.5 pb-3 text-[13px] text-secondary">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="button"
+          onClick={onSelectVisibleImages}
+          disabled={!hasVisibleImages}
+          className="font-medium text-foreground underline transition-opacity enabled:hover:opacity-80 disabled:opacity-40"
+        >
+          Select all visible
+        </button>
         <button
           type="button"
           onClick={onSelectLargeImages}
@@ -34,7 +46,7 @@ export function GalleryToolbar({
         >
           Select all &gt; {LARGE_IMAGE_THRESHOLD_MEGABYTES} MB
         </button>
-        <span className="text-[var(--border-strong)]">·</span>
+        <span aria-hidden="true" className="hidden text-[var(--border-strong)] sm:inline">·</span>
         <span className="hidden text-[12px] sm:inline">
           Tip: hold Shift to select a range
         </span>

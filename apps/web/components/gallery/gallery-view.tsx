@@ -96,6 +96,15 @@ export function GalleryView({
     });
   }
 
+  // Selects exactly the loaded images that match the current search and format filter.
+  function selectVisibleImages() {
+    const visibleIds = visibleImages.map(
+      // Uses the same file ID as the individual card and row checkboxes.
+      (image) => image.id,
+    );
+    setSelectedIds(new Set(visibleIds));
+  }
+
   // Replaces the selection with every large image in the library.
   function selectLargeImages() {
     setSelectedIds(new Set(largeImages.map((image) => image.id)));
@@ -149,6 +158,8 @@ export function GalleryView({
         <GalleryToolbar
           viewMode={viewMode}
           thumbnailSizePixels={thumbnailSizePixels}
+          hasVisibleImages={visibleImages.length > 0}
+          onSelectVisibleImages={selectVisibleImages}
           onSelectLargeImages={selectLargeImages}
           onViewModeChange={setViewMode}
           onThumbnailSizeChange={setThumbnailSizePixels}
