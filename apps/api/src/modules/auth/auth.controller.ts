@@ -39,6 +39,7 @@ function createAuthController({
   async function redirectToGoogle(request: Request, response: Response, includeDriveAccess: boolean) {
     try {
       const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDriveAccess);
+      if (includeDriveAccess && request.session.user) attempt.expectedUserId = request.session.user.id;
       request.session.googleSignIn = attempt;
       await saveSession(request.session);
       response.redirect(url);
@@ -76,7 +77,7 @@ function createAuthController({
       delete request.session.googleSignIn;
       await saveSession(request.session);
       if (error || typeof code !== "string" || !code) {
-        response.redirect(`${connectUrl}?login=failed`);
+        response.redirect(attempt.expectedUserId ? `${dashboardUrl}?drive=failed` : `${connectUrl}?login=failed`);
         return;
       }
 
@@ -88,7 +89,14 @@ function createAuthController({
       await saveSession(request.session);
       // Returns people who connected Drive to their images.
       response.redirect(driveAccess ? galleryUrl : dashboardUrl);
-    } catch {
+    } catch (callbackError) {
+      if (attempt.expectedUserId) {
+        const reason = callbackError instanceof Error && callbackError.message === "DriveAccountMismatch"
+          ? "account-mismatch"
+          : "failed";
+        response.redirect(`${dashboardUrl}?drive=${reason}`);
+        return;
+      }
       response.redirect(`${connectUrl}?login=failed`);
     }
   }
@@ -97,7 +105,7 @@ function createAuthController({
   function getSession(request: Request, response: Response) {
     response.json({
       user: request.session.user ?? null,
-      drive: { connected: Boolean(request.session.driveAccess && request.session.driveAccess.expiresAt > Date.now()) },
+      drive: authService.describeDriveAccess(request.session.driveAccess),
     });
   }
 

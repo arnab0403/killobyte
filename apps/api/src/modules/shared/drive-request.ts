@@ -43,13 +43,14 @@ function readErrorStatus(error: unknown) {
 }
 
 // Answers a failed Google request without exposing its details to the client.
-function sendDriveError(response: Response, error: unknown) {
+function sendDriveError(request: Request, response: Response, error: unknown) {
   // Logs only the status and message because the full Google error includes the access token.
   const reason = error instanceof Error ? error.message : "Unknown error";
   console.error(`Drive request failed (Google status ${readErrorStatus(error) ?? "none"}): ${reason}`);
 
   // Google rejects the token after, for example, the user revokes access.
   if (readErrorStatus(error) === 401) {
+    delete request.session.driveAccess;
     sendDriveNotConnected(response);
     return;
   }

@@ -58,7 +58,7 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
     try {
       response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds));
     } catch (error) {
-      driveRequest.sendDriveError(response, error);
+      driveRequest.sendDriveError(request, response, error);
     } finally {
       busyUserIds.delete(userId);
     }

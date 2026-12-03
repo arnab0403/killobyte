@@ -4,8 +4,8 @@ import { cookies } from "next/headers";
 import { buildDriveBackendUrl } from "@/lib/drive-backend";
 
 export type CurrentSession = {
-  user: { id: string; name: string; email: string };
-  drive: { connected: boolean };
+  user: { id: string; name: string; email: string; avatarUrl: string | null };
+  drive: { connected: boolean; status: "connected" | "not-connected" | "expired" | "limited" };
 };
 
 // Validates the browser's Express session before rendering a private workspace page.

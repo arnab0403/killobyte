@@ -10,9 +10,10 @@ export const metadata: Metadata = {
 export const instant = false;
 
 // Shows the next Drive action after the user signs in with Google.
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const session = await getCurrentSession();
   if (!session) redirect("/connect");
+  const driveError = (await searchParams).drive;
 
   return (
     <>
@@ -20,7 +21,14 @@ export default async function DashboardPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Welcome, {session.user.name}</h1>
         <p className="text-sm">Choose images from Google Drive to make smaller copies.</p>
       </div>
-      <DriveConnectionCard connected={session.drive.connected} />
+      {driveError && (
+        <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+          {driveError === "account-mismatch"
+            ? "Choose the same Google account you used to sign in."
+            : "Drive connection did not finish. Please try again."}
+        </p>
+      )}
+      <DriveConnectionCard status={session.drive.status} />
     </>
   );
 }

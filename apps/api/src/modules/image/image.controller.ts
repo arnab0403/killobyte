@@ -16,7 +16,7 @@ async function listImages(request: Request, response: Response) {
     );
     response.json(page);
   } catch (error) {
-    driveRequest.sendDriveError(response, error);
+    driveRequest.sendDriveError(request, response, error);
   }
 }
 
