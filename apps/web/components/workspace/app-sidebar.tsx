@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSession } from "@/lib/api/server-session";
 import { SidebarNav } from "./sidebar-nav";
+import { SignOutButton } from "./sign-out-button";
 import { UserAvatar } from "./user-avatar";
 
 // Circular brand mark shown beside the product name.
@@ -71,6 +72,7 @@ export function AppSidebar({ user, driveStatus }: {
           <span className="text-xs font-semibold">Original Drive files unchanged</span>
         </div>
         <AccountRow user={user} driveStatus={driveStatus} />
+        <SignOutButton />
       </div>
     </aside>
   );

@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "typecheck": "tsc --noEmit",
+    "test:integration": "tsx test/optimization.integration.test.ts",
+    "test:smoke": "node --env-file-if-exists=.env --import tsx test/signed-in-flow.smoke.ts",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/server.js"
   },

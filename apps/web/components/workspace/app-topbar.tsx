@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSession } from "@/lib/api/server-session";
 import { UserAvatar } from "./user-avatar";
+import { SignOutButton } from "./sign-out-button";
 
 // Keeps the dashboard and signed-in identity visible on smaller workspace screens.
 export function AppTopbar({ user }: { user: CurrentSession["user"] }) {
@@ -16,6 +17,7 @@ export function AppTopbar({ user }: { user: CurrentSession["user"] }) {
         <div className="flex items-center gap-2">
           <span className="hidden max-w-48 truncate text-xs font-semibold text-foreground sm:block">{user.name}</span>
           <UserAvatar name={user.name} avatarUrl={user.avatarUrl} className="size-8" />
+          <div className="lg:hidden"><SignOutButton compact /></div>
         </div>
       </div>
     </header>

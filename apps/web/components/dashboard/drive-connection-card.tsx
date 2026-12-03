@@ -1,11 +1,35 @@
+"use client";
+
 import { HardDrive } from "lucide-react";
-import { AnimatedLink } from "@/components/motion/animated-action";
+import { AnimatedButton, AnimatedLink } from "@/components/motion/animated-action";
+import { connectGoogleDrive } from "@/lib/api/auth";
 import type { CurrentSession } from "@/lib/api/server-session";
 
 // Guides a signed-in user to connect Drive or open their connected gallery.
 export function DriveConnectionCard({ status }: { status: CurrentSession["drive"]["status"] }) {
   const connected = status === "connected";
-  const needsReconnect = status === "expired" || status === "limited";
+  const content = {
+    connected: {
+      title: "Google Drive connected",
+      description: "Browse your images and choose which ones to optimize.",
+      actionLabel: "Browse images",
+    },
+    "not-connected": {
+      title: "Connect Google Drive",
+      description: "Allow Drive access to browse images and save optimized copies.",
+      actionLabel: "Connect Drive",
+    },
+    expired: {
+      title: "Reconnect Google Drive",
+      description: "Restore Drive access to browse images and save optimized copies.",
+      actionLabel: "Reconnect Drive",
+    },
+    limited: {
+      title: "Reconnect Google Drive",
+      description: "Allow saving optimized copies when you reconnect.",
+      actionLabel: "Reconnect Drive",
+    },
+  }[status];
 
   return (
     <section className="flex flex-col gap-5 rounded-2xl border bg-background p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -14,21 +38,15 @@ export function DriveConnectionCard({ status }: { status: CurrentSession["drive"
           <HardDrive className="size-5" aria-hidden="true" />
         </span>
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">
-            {connected ? "Google Drive connected" : needsReconnect ? "Reconnect Google Drive" : "Connect Google Drive"}
-          </h2>
-          <p className="text-sm">
-            {connected
-              ? "Browse your images and choose which ones to optimize."
-              : needsReconnect
-                ? "Restore Drive access to browse images and save optimized copies."
-                : "Allow Drive access to browse images and save optimized copies."}
-          </p>
+          <h2 className="text-lg font-semibold">{content.title}</h2>
+          <p className="text-sm">{content.description}</p>
         </div>
       </div>
-      <AnimatedLink href={connected ? "/gallery" : "/api/auth/google/drive"} className="shrink-0">
-        {connected ? "Browse images" : needsReconnect ? "Reconnect Drive" : "Connect Drive"}
-      </AnimatedLink>
+      {connected ? (
+        <AnimatedLink href="/gallery" className="shrink-0">{content.actionLabel}</AnimatedLink>
+      ) : (
+        <AnimatedButton onClick={connectGoogleDrive} className="shrink-0">{content.actionLabel}</AnimatedButton>
+      )}
     </section>
   );
 }

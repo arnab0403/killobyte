@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
 
 const ALLOWED_ACCESS = [
-  "Use your Google account ID, name, and email to sign you in",
+  "Use your Google account ID, name, email, and avatar to sign you in",
 ];
 
 const NEVER_ACCESS = [
