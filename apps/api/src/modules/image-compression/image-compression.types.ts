@@ -28,6 +28,7 @@ export type CompressionResult = CompressionSuccess | CompressionFailure;
 
 // Summary returned after every requested image has been handled.
 export type CompressionJob = {
+  jobId: string;
   total: number;
   succeeded: number;
   failed: number;

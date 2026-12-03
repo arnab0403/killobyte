@@ -2,6 +2,7 @@ import driveRequest = require("../shared/drive-request");
 import compressionProcessor = require("./image-compression.processor");
 import compressionRepository = require("./image-compression.repository");
 import compressionRules = require("./image-compression.rules");
+import optimizationService = require("../optimization/optimization.service");
 import type { CompressionJob, CompressionResult, OutputFolder } from "./image-compression.types";
 
 // Compresses one image and saves the copy, reporting expected problems as a failed result.
@@ -58,19 +59,29 @@ async function compressImage(
 }
 
 // Compresses the chosen images one at a time and summarizes what happened to each.
-async function compressImages(accessToken: string, fileIds: string[]): Promise<CompressionJob> {
+async function compressImages(accessToken: string, fileIds: string[], userId: string): Promise<CompressionJob> {
+  const jobId = await optimizationService.startJob(userId, fileIds.length);
   let outputFolder: OutputFolder | undefined;
   // Creates the folder only once there is something to put in it.
   const readOutputFolder = async () =>
     (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(accessToken));
 
   const results: CompressionResult[] = [];
-  for (const fileId of fileIds) {
-    results.push(await compressImage(accessToken, fileId, readOutputFolder));
+  let interrupted = true;
+  try {
+    for (const fileId of fileIds) {
+      const result = await compressImage(accessToken, fileId, readOutputFolder);
+      await optimizationService.recordResult(userId, jobId, result);
+      results.push(result);
+    }
+    interrupted = false;
+  } finally {
+    await optimizationService.finishJob(jobId, interrupted);
   }
 
   const succeeded = results.filter((result) => result.success).length;
   return {
+    jobId,
     total: results.length,
     succeeded,
     failed: results.length - succeeded,

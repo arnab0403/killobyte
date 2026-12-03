@@ -1,10 +1,12 @@
 import authService = require("../auth/auth.service");
 import optimizationRepository = require("../optimization/optimization.repository");
+import optimizationService = require("../optimization/optimization.service");
 import userRepository = require("../user/user.repository");
 import type { DriveAccess } from "../auth/auth.types";
 
 // Combines a verified profile with its current Drive and optimization state.
 async function readAccount(userId: string, driveAccess: DriveAccess | undefined) {
+  await optimizationService.syncUserTotals(userId);
   const [user, latestJob] = await Promise.all([
     userRepository.findUserById(userId),
     optimizationRepository.findLatestJobByUser(userId),

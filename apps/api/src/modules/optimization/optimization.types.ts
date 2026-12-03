@@ -1,3 +1,5 @@
+import type { CompressionResult } from "../image-compression/image-compression.types";
+
 // One successfully saved Drive copy, uniquely identified by its user and original image.
 export type OptimizationResultRecord = {
   userId: string;
@@ -19,6 +21,8 @@ export type OptimizationJobRecord = {
   requested: number;
   succeeded: number;
   failed: number;
+  results: CompressionResult[];
   startedAt: Date;
+  updatedAt: Date;
   finishedAt?: Date;
 };

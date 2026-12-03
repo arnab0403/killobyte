@@ -56,9 +56,14 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
 
     busyUserIds.add(userId);
     try {
-      response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds));
+      response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds, userId));
     } catch (error) {
-      driveRequest.sendDriveError(request, response, error);
+      if (driveRequest.readErrorStatus(error) === 401) {
+        driveRequest.sendDriveError(request, response, error);
+      } else {
+        console.error("Optimization request failed:", error instanceof Error ? error.message : "Unknown error");
+        response.status(503).json({ error: "OptimizationUnavailable", message: "The job could not be completed. You can retry safely." });
+      }
     } finally {
       busyUserIds.delete(userId);
     }

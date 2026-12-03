@@ -25,4 +25,9 @@ function findUserById(userId: string) {
   return users().findOne({ _id: userId });
 }
 
-export = { upsertUser, findUserById };
+// Refreshes the stored totals from the unique per-image optimization records.
+function updateTotals(userId: string, imagesOptimized: number, totalBytesSaved: number) {
+  return users().updateOne({ _id: userId }, { $set: { imagesOptimized, totalBytesSaved } });
+}
+
+export = { upsertUser, findUserById, updateTotals };
