@@ -32,6 +32,7 @@ function createAuthController({
   sessionCookieOptions,
 }: AuthControllerOptions) {
   const connectUrl = new URL("/connect", webOrigin).href;
+  const dashboardUrl = new URL("/dashboard", webOrigin).href;
   const galleryUrl = new URL("/gallery", webOrigin).href;
 
   // Stores the pending sign-in before the browser leaves for Google.
@@ -53,6 +54,10 @@ function createAuthController({
 
   // Starts a sign-in that also asks permission to view Drive images and save compressed copies.
   async function startDriveConnect(request: Request, response: Response) {
+    if (!request.session.user) {
+      response.redirect(connectUrl);
+      return;
+    }
     await redirectToGoogle(request, response, true);
   }
 
@@ -82,7 +87,7 @@ function createAuthController({
       if (driveAccess) request.session.driveAccess = driveAccess;
       await saveSession(request.session);
       // Returns people who connected Drive to their images.
-      response.redirect(driveAccess ? galleryUrl : connectUrl);
+      response.redirect(driveAccess ? galleryUrl : dashboardUrl);
     } catch {
       response.redirect(`${connectUrl}?login=failed`);
     }
@@ -90,7 +95,10 @@ function createAuthController({
 
   // Returns the account associated with this browser's session cookie.
   function getSession(request: Request, response: Response) {
-    response.json({ user: request.session.user ?? null });
+    response.json({
+      user: request.session.user ?? null,
+      drive: { connected: Boolean(request.session.driveAccess && request.session.driveAccess.expiresAt > Date.now()) },
+    });
   }
 
   // Accepts sign-out from Killobyte and removes both the server session and browser cookie.

@@ -1,8 +1,14 @@
 import { AppSidebar } from "@/components/workspace/app-sidebar";
 import { AppTopbar } from "@/components/workspace/app-topbar";
+import { getCurrentSession } from "@/lib/api/server-session";
+import { redirect } from "next/navigation";
+
+export const instant = false;
 
 // Shared signed-in shell (sidebar and top bar) for every workspace page such as the dashboard.
-export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
+  if (!(await getCurrentSession())) redirect("/connect");
+
   return (
     <>
       <AppSidebar />

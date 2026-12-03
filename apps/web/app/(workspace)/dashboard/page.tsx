@@ -1,28 +1,26 @@
 import type { Metadata } from "next";
-import { IndexedMediaCard, StorageOverviewCard } from "@/components/dashboard/kpi-cards";
-import { PrivacyAssuranceBanner } from "@/components/dashboard/privacy-assurance-banner";
-import { QuickOptimizeCard } from "@/components/dashboard/quick-optimize-card";
-import { StorageCompositionCard } from "@/components/dashboard/storage-composition-card";
-import { WelcomeHeader } from "@/components/dashboard/welcome-header";
+import { redirect } from "next/navigation";
+import { DriveConnectionCard } from "@/components/dashboard/drive-connection-card";
+import { getCurrentSession } from "@/lib/api/server-session";
 
 export const metadata: Metadata = {
   title: "Dashboard — Killobyte",
 };
 
-// Signed-in home screen: Drive storage status, savings potential, and the quick optimize action.
-export default function DashboardPage() {
+export const instant = false;
+
+// Shows the next Drive action after the user signs in with Google.
+export default async function DashboardPage() {
+  const session = await getCurrentSession();
+  if (!session) redirect("/connect");
+
   return (
     <>
-      <WelcomeHeader />
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <IndexedMediaCard />
-        <StorageOverviewCard />
+      <div className="flex flex-col gap-2 border-b pb-6">
+        <h1 className="text-3xl font-semibold tracking-tight">Welcome, {session.user.name}</h1>
+        <p className="text-sm">Choose images from Google Drive to make smaller copies.</p>
       </div>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <StorageCompositionCard />
-        <QuickOptimizeCard />
-      </div>
-      <PrivacyAssuranceBanner />
+      <DriveConnectionCard connected={session.drive.connected} />
     </>
   );
 }
