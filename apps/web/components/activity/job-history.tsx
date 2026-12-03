@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { JobRecord } from "@/lib/api/server-jobs";
+import { compressionJobPath, isActiveCompressionJob, type CompressionJobSummary } from "@/lib/api/compression-jobs";
 import type { DriveImageResult } from "@/lib/drive-types";
 import { formatBytes } from "@/lib/format-bytes";
 
@@ -27,7 +27,7 @@ function JobResultRow({ result }: { result: DriveImageResult }) {
 }
 
 // Displays a persisted batch with its successful and failed image outcomes.
-function JobCard({ job }: { job: JobRecord }) {
+function JobCard({ job }: { job: CompressionJobSummary }) {
   const bytesSaved = job.results.reduce(
     (total, result) => total + (result.success ? result.originalBytes - result.optimizedBytes : 0),
     0,
@@ -48,13 +48,15 @@ function JobCard({ job }: { job: JobRecord }) {
       {job.results.length > 0 && (
         <ul className="mt-4">{job.results.map((result) => <JobResultRow key={result.sourceFileId} result={result} />)}</ul>
       )}
-      {job.status === "running" && <p role="status" className="mt-3 text-sm">This job is still running. Refresh to see new results.</p>}
+      <Link href={compressionJobPath(job._id)} className="mt-3 inline-block text-sm font-semibold ui-accent-ink">
+        {isActiveCompressionJob(job.status) ? "View live progress" : "View job results"}
+      </Link>
     </article>
   );
 }
 
 // Lists real jobs and gives new users a path to their Drive gallery.
-export function JobHistory({ jobs }: { jobs: JobRecord[] }) {
+export function JobHistory({ jobs }: { jobs: CompressionJobSummary[] }) {
   if (jobs.length === 0) {
     return (
       <div className="rounded-2xl border bg-background p-8 text-center">

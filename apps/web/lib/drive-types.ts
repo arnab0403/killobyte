@@ -35,17 +35,6 @@ export type DriveImageFailure = {
 
 export type DriveImageResult = DriveImageSuccess | DriveImageFailure;
 
-export type DriveImageJobResponse = {
-  total: number;
-  succeeded: number;
-  failed: number;
-  outputFolder?: {
-    id: string;
-    name: string;
-  };
-  results: DriveImageResult[];
-};
-
 export type DriveApiError = {
   error: string;
   message: string;

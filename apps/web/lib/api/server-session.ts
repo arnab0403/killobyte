@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CompressionJobStatus } from "./compression-jobs";
 import { buildDriveBackendUrl } from "./drive-backend";
 import { readServerAuthenticationCookieHeader } from "./session-cookie";
 
@@ -9,7 +10,7 @@ export type CurrentSession = {
   stats: { imagesOptimized: number; totalBytesSaved: number };
   currentJob: {
     id: string;
-    status: "running" | "completed" | "partial" | "failed";
+    status: CompressionJobStatus;
     requested: number;
     succeeded: number;
     failed: number;

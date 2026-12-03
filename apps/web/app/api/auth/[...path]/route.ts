@@ -16,6 +16,10 @@ async function proxySignIn(request: NextRequest, path: string) {
         if (value !== null) backendUrl.searchParams.set(key, value);
       }
     }
+    if (path === "google/drive") {
+      const jobId = request.nextUrl.searchParams.get("jobId");
+      if (jobId) backendUrl.searchParams.set("jobId", jobId);
+    }
 
     const headers = new Headers({ "X-Forwarded-Proto": request.nextUrl.protocol.slice(0, -1) });
     const sessionCookie = readAuthenticationCookieHeader(request);

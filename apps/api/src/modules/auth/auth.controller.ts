@@ -40,7 +40,13 @@ function createAuthController({
   async function redirectToGoogle(request: Request, response: Response, includeDriveAccess: boolean) {
     try {
       const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDriveAccess);
-      if (includeDriveAccess && request.authUser) attempt.expectedUserId = request.authUser.id;
+      if (includeDriveAccess && request.authUser) {
+        attempt.expectedUserId = request.authUser.id;
+        const { jobId } = request.query;
+        if (typeof jobId === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(jobId)) {
+          attempt.returnJobId = jobId;
+        }
+      }
       request.session.googleSignIn = attempt;
       await saveSession(request.session);
       response.redirect(url);
@@ -92,8 +98,11 @@ function createAuthController({
         ...sessionCookieOptions,
         maxAge: authToken.tokenLifetimeSeconds * 1000,
       });
-      // Returns people who connected Drive to their images.
-      response.redirect(driveAccess ? galleryUrl : dashboardUrl);
+      // Returns a reconnected user to their job so they can retry the remaining files.
+      const driveDestination = attempt.returnJobId
+        ? new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href
+        : galleryUrl;
+      response.redirect(driveAccess ? driveDestination : dashboardUrl);
     } catch (callbackError) {
       if (attempt.expectedUserId) {
         const reason = callbackError instanceof Error && callbackError.message === "DriveAccountMismatch"

@@ -2,11 +2,13 @@ import { Images, HardDriveDownload, Activity } from "lucide-react";
 import Link from "next/link";
 import type { CurrentSession } from "@/lib/api/server-session";
 import { formatBytes } from "@/lib/format-bytes";
+import { compressionJobPath, isActiveCompressionJob } from "@/lib/api/compression-jobs";
 
 // Shows only measured account totals and the last persisted batch state.
 export function AccountSummaryCards({ stats, currentJob }: Pick<CurrentSession, "stats" | "currentJob">) {
   const jobLabel = currentJob
     ? {
+        queued: "Queued",
         running: "Optimizing",
         completed: "Completed",
         partial: "Partially completed",
@@ -30,7 +32,11 @@ export function AccountSummaryCards({ stats, currentJob }: Pick<CurrentSession, 
         <Activity aria-hidden="true" className="size-5 ui-accent-ink" />
         <p className="text-sm">Latest job</p>
         <strong className="text-xl font-semibold">{jobLabel}</strong>
-        {currentJob && <Link href="/activity" className="text-sm font-semibold ui-accent-ink">View activity</Link>}
+        {currentJob && (
+          <Link href={compressionJobPath(currentJob.id)} className="text-sm font-semibold ui-accent-ink">
+            {isActiveCompressionJob(currentJob.status) ? "View live progress" : "View job results"}
+          </Link>
+        )}
       </section>
     </div>
   );

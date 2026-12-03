@@ -5,6 +5,7 @@ export type GoogleSignInAttempt = {
   codeVerifier: string;
   startedAt: number;
   expectedUserId?: string;
+  returnJobId?: string;
 };
 
 // The short-lived Drive permission kept on the server after the user connects Drive.

@@ -28,12 +28,3 @@ export async function requestDriveImages(pageToken: string | null, signal: Abort
 
   throw new Error("Drive repeated a page token without returning any images.");
 }
-
-// Sends only user-selected Drive image IDs to the compression endpoint.
-export function requestDriveCompression(imageIds: string[]) {
-  return fetch("/api/drive/image-compression", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ imageIds }),
-  });
-}

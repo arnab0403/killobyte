@@ -25,3 +25,10 @@ export function startGoogleSignIn() {
 export function connectGoogleDrive() {
   window.location.assign(new URL("/api/auth/google/drive", window.location.origin));
 }
+
+// Reconnects Drive and asks the OAuth callback to return to a particular job.
+export function connectGoogleDriveForJob(jobId: string) {
+  const url = new URL("/api/auth/google/drive", window.location.origin);
+  url.searchParams.set("jobId", jobId);
+  window.location.assign(url);
+}

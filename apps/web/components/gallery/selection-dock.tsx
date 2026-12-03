@@ -5,7 +5,7 @@ import { AnimatedButton } from "@/components/motion/animated-action";
 type SelectionDockProps = {
   selectedCount: number;
   selectedTotalMegabytes: number;
-  // Text describing the running job, or null when nothing is being compressed.
+  // Text describing job submission, or null when the selection can be submitted.
   progressLabel: string | null;
   onClear: () => void;
   onCompress: () => void;
