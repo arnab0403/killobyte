@@ -8,6 +8,7 @@ import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
+import compressionWorker = require("./modules/image-compression/image-compression.worker");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
@@ -17,6 +18,7 @@ import createOptimizationRouter = require("./modules/optimization/optimization.r
 async function startServer() {
   const { client, dbName } = await databaseService.connectDatabase();
   await optimizationRepository.ensureIndexes();
+  const sessionStore = authSession.createSessionStore(client, dbName);
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
@@ -40,7 +42,7 @@ async function startServer() {
   });
 
   // Shares one persistent store across every signed-in module.
-  app.use(personalPaths, authSession.createSessionMiddleware(client, dbName));
+  app.use(personalPaths, authSession.createSessionMiddleware(client, dbName, sessionStore));
   app.use(personalPaths, authToken.loadAuthenticatedUser);
 
   app.use("/api/auth", createAuthRouter());
@@ -54,6 +56,7 @@ async function startServer() {
   // Starts listening only after the database and its indexes are ready.
   app.listen(port, (error) => {
     if (error) throw error;
+    compressionWorker.startCompressionWorker(sessionStore);
     console.log(`API listening on http://localhost:${port}`);
   });
 }

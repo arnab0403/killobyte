@@ -5,6 +5,7 @@ import optimizationController = require("./optimization.controller");
 function createOptimizationRouter() {
   const router = express.Router();
   router.get("/", optimizationController.listJobs);
+  router.get("/:jobId", optimizationController.getJob);
   return router;
 }
 

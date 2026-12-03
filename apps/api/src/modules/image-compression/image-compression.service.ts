@@ -10,6 +10,7 @@ async function compressImage(
   accessToken: string,
   sourceFileId: string,
   readOutputFolder: () => Promise<OutputFolder>,
+  beforeSave?: () => Promise<void>,
 ): Promise<CompressionResult> {
   let name = sourceFileId;
   // Describes why this image was left without a compressed copy.
@@ -30,6 +31,7 @@ async function compressImage(
     if (compressed.length >= original.length) return fail("A compressed copy would not be smaller.");
 
     const folder = await readOutputFolder();
+    await beforeSave?.();
     const saved = await compressionRepository.saveCompressedImage(accessToken, {
       folderId: folder.id,
       sourceFileId,
@@ -90,4 +92,4 @@ async function compressImages(accessToken: string, fileIds: string[], userId: st
   };
 }
 
-export = { compressImages };
+export = { compressImage, compressImages };

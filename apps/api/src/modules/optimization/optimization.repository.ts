@@ -18,6 +18,8 @@ async function ensureIndexes() {
   await results().createIndex({ userId: 1, sourceFileId: 1 }, { unique: true });
   await results().createIndex({ userId: 1, outputFileId: 1 });
   await jobs().createIndex({ userId: 1, startedAt: -1 });
+  await jobs().createIndex({ userId: 1, active: 1 }, { unique: true, partialFilterExpression: { active: true } });
+  await jobs().createIndex({ status: 1, "queue.leaseUntil": 1, startedAt: 1 });
 }
 
 // Finds successful originals and copies associated with the current user's Drive page.
@@ -51,6 +53,7 @@ async function createJob(userId: string, requested: number) {
     _id: jobId,
     userId,
     status: "running",
+    active: true,
     requested,
     succeeded: 0,
     failed: 0,
@@ -109,15 +112,18 @@ async function finishJob(jobId: string, interrupted: boolean) {
   const status = interrupted || job.failed > 0
     ? job.succeeded > 0 ? "partial" : "failed"
     : "completed";
-  await jobs().updateOne({ _id: jobId }, { $set: { status, finishedAt: new Date(), updatedAt: new Date() } });
+  await jobs().updateOne({ _id: jobId }, {
+    $set: { status, finishedAt: new Date(), updatedAt: new Date() },
+    $unset: { active: "" },
+  });
 }
 
 // Converts abandoned running jobs into failures after a long period without progress.
 function expireStaleJobs(userId: string) {
   const cutoff = new Date(Date.now() - 60 * 60_000);
   return jobs().updateMany(
-    { userId, status: "running", updatedAt: { $lt: cutoff } },
-    { $set: { status: "failed", finishedAt: new Date() } },
+    { userId, status: "running", queue: { $exists: false }, updatedAt: { $lt: cutoff } },
+    { $set: { status: "failed", finishedAt: new Date() }, $unset: { active: "" } },
   );
 }
 
@@ -133,6 +139,12 @@ async function findRecentJobsByUser(userId: string) {
   return jobs().find({ userId }).sort({ startedAt: -1 }).limit(20).toArray();
 }
 
+// Resolves a job only for the account that submitted it.
+async function findJobByUser(userId: string, jobId: string) {
+  await expireStaleJobs(userId);
+  return jobs().findOne({ _id: jobId, userId });
+}
+
 export = {
   ensureIndexes,
   findOptimizedFileIds,
@@ -141,6 +153,9 @@ export = {
   upsertSuccessfulImage,
   calculateTotals,
   finishJob,
+  jobs,
+  expireStaleJobs,
+  findJobByUser,
   findLatestJobByUser,
   findRecentJobsByUser,
 };

@@ -17,7 +17,7 @@ export type OptimizationResultRecord = {
 export type OptimizationJobRecord = {
   _id: string;
   userId: string;
-  status: "running" | "completed" | "partial" | "failed";
+  status: "queued" | "running" | "completed" | "partial" | "failed";
   requested: number;
   succeeded: number;
   failed: number;
@@ -25,4 +25,19 @@ export type OptimizationJobRecord = {
   startedAt: Date;
   updatedAt: Date;
   finishedAt?: Date;
+  images?: JobImage[];
+  currentFileId?: string;
+  error?: JobError;
+  active?: true;
+  queue?: JobQueue;
+};
+
+export type JobImage = { id: string; name: string };
+export type JobError = { message: string; needsReconnect: boolean };
+
+// Internal worker ownership and a reference to the encrypted Drive session.
+export type JobQueue = { sessionId: string; leaseUntil: Date; leaseId?: string };
+export type ClaimedJob = OptimizationJobRecord & {
+  images: JobImage[];
+  queue: JobQueue & { leaseId: string };
 };
