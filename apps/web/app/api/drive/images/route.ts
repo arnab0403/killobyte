@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { proxyDriveBackendWithSession } from "@/lib/drive-backend";
+import { proxyDriveBackendWithSession } from "@/lib/api/drive-backend";
 
 // Lists one page of the signed-in user's Drive images through Express.
 export async function GET(request: NextRequest) {

@@ -1,6 +1,4 @@
-import { buildDriveBackendUrl } from "@/lib/drive-backend";
-
-// Redirects the browser to Express so its OAuth state cookie remains on the backend origin.
-export function GET() {
-  return Response.redirect(buildDriveBackendUrl("/api/auth/google"), 302);
+// Keeps old Drive links working through the correct same-origin permission endpoint.
+export function GET(request: Request) {
+  return Response.redirect(new URL("/api/auth/google/drive", request.url), 302);
 }

@@ -2,9 +2,11 @@
 
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
+import { AnimatedButton } from "@/components/motion/animated-action";
+import { useStartCompressionJob } from "@/components/compression/use-start-compression-job";
+import { connectGoogleDrive } from "@/lib/api/auth";
 import {
   DEFAULT_THUMBNAIL_SIZE_PIXELS,
-  EXPECTED_SAVINGS_RATIO,
   filterImages,
   isLargeImage,
   sortImages,
@@ -12,7 +14,6 @@ import {
   type GalleryImage,
   type SortOrder,
 } from "./gallery-data";
-import { CompressionResults } from "./compression-results";
 import { GalleryFilterBar } from "./gallery-filter-bar";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryToolbar, type ViewMode } from "./gallery-toolbar";
@@ -21,18 +22,10 @@ import { ImageListRow } from "./image-list-row";
 import { LoadMoreImages } from "./load-more-images";
 import { SelectionDock } from "./selection-dock";
 import { StorageBanners } from "./storage-banners";
-import { useImageCompression, type CompressionState } from "./use-image-compression";
 
 // Sums the sizes of a list of images in megabytes.
 function totalMegabytes(images: GalleryImage[]) {
   return images.reduce((total, image) => total + image.sizeMegabytes, 0);
-}
-
-// Describes a running compression job for the selection dock, or null when idle.
-function readProgressLabel(compression: CompressionState) {
-  if (compression.status !== "running") return null;
-  const { completedCount, totalCount } = compression;
-  return completedCount > 0 ? `Compressing, ${completedCount} of ${totalCount} done` : "Compressing...";
 }
 
 type GalleryViewProps = {
@@ -57,13 +50,10 @@ export function GalleryView({
   const [activeFilter, setActiveFilter] = useState<FilterId>("all");
   const [sortOrder, setSortOrder] = useState<SortOrder>("largest");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [thumbnailSizePixels, setThumbnailSizePixels] = useState(
-    DEFAULT_THUMBNAIL_SIZE_PIXELS,
-  );
   const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
   const lastClickedIdRef = useRef<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const { compression, compressImages, dismissResults } = useImageCompression();
+  const { startJob, isStarting, error } = useStartCompressionJob();
 
   const visibleImages = useMemo(
     () => sortImages(filterImages(images, activeFilter, searchQuery), sortOrder),
@@ -72,6 +62,10 @@ export function GalleryView({
   const largeImages = images.filter(isLargeImage);
   const selectedImages = images.filter((image) => selectedIds.has(image.id));
   const selectedTotalMegabytes = totalMegabytes(selectedImages);
+  const selectedVisibleCount = visibleImages.filter(
+    // Counts only selections represented by the toolbar checkbox.
+    (image) => selectedIds.has(image.id),
+  ).length;
 
   // Selects or deselects one image; with Shift held, selects everything between it and the last click.
   function toggleSelection(imageId: string, isRangeSelect: boolean) {
@@ -97,6 +91,25 @@ export function GalleryView({
     });
   }
 
+  // Selects the current results when checked and clears those results when unchecked.
+  function changeVisibleSelection(isSelected: boolean) {
+    if (isSelected) {
+      const visibleIds = visibleImages.map(
+        // Uses the same file ID as the individual card and row checkboxes.
+        (image) => image.id,
+      );
+      setSelectedIds(new Set(visibleIds));
+      return;
+    }
+
+    // Keeps selections outside the current search or filter when unchecking visible results.
+    setSelectedIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+      for (const { id } of visibleImages) nextIds.delete(id);
+      return nextIds;
+    });
+  }
+
   // Replaces the selection with every large image in the library.
   function selectLargeImages() {
     setSelectedIds(new Set(largeImages.map((image) => image.id)));
@@ -108,10 +121,13 @@ export function GalleryView({
     searchInputRef.current?.focus({ preventScroll: true });
   }
 
-  // Compresses the selected images, then deselects the ones that were handled so the rest can be retried.
-  async function compressSelectedImages() {
-    const handledIds = new Set(await compressImages(selectedImages.map((image) => image.id)));
-    setSelectedIds((currentIds) => new Set([...currentIds].filter((id) => !handledIds.has(id))));
+  // Starts one durable job for all selected images and opens its progress page.
+  function compressSelectedImages() {
+    const jobImages = selectedImages.map(
+      // Carries the visible file name to the progress page while retaining the Drive ID.
+      ({ id, fileName }) => ({ id, name: fileName }),
+    );
+    void startJob(jobImages);
   }
 
   return (
@@ -121,17 +137,15 @@ export function GalleryView({
         searchQuery={searchQuery}
         searchInputRef={searchInputRef}
         onSearchChange={setSearchQuery}
-        // Reloading would discard the results of a job that is still running.
-        isReloadDisabled={compression.status === "running"}
+        isReloadDisabled={isStarting}
         onReload={onReload}
       />
 
-      {compression.status === "finished" && (
-        <CompressionResults
-          results={compression.results}
-          error={compression.error}
-          onDismiss={dismissResults}
-        />
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-background p-4 text-sm text-destructive">
+          <span>{error.message}</span>
+          {error.needsReconnect && <AnimatedButton onClick={connectGoogleDrive}>Reconnect Google Drive</AnimatedButton>}
+        </div>
       )}
 
       <StorageBanners
@@ -149,22 +163,23 @@ export function GalleryView({
         />
         <GalleryToolbar
           viewMode={viewMode}
-          thumbnailSizePixels={thumbnailSizePixels}
+          visibleImageCount={visibleImages.length}
+          selectedVisibleCount={selectedVisibleCount}
+          onVisibleSelectionChange={changeVisibleSelection}
           onSelectLargeImages={selectLargeImages}
           onViewModeChange={setViewMode}
-          onThumbnailSizeChange={setThumbnailSizePixels}
         />
       </div>
 
       {visibleImages.length === 0 ? (
         <p className="rounded-xl border border-dashed bg-surface/45 px-4 py-16 text-center text-sm">
-          No images match your search or filter.
+          {images.length === 0 ? "No images available to compress." : "No images match your search or filter."}
         </p>
       ) : viewMode === "grid" ? (
         <section
           className="grid gap-5 pt-2"
           style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${thumbnailSizePixels}px), 1fr))`,
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${DEFAULT_THUMBNAIL_SIZE_PIXELS}px), 1fr))`,
           }}
         >
           {visibleImages.map((image) => (
@@ -202,8 +217,7 @@ export function GalleryView({
           <SelectionDock
             selectedCount={selectedImages.length}
             selectedTotalMegabytes={selectedTotalMegabytes}
-            estimatedSavingsMegabytes={selectedTotalMegabytes * EXPECTED_SAVINGS_RATIO}
-            progressLabel={readProgressLabel(compression)}
+            progressLabel={isStarting ? "Starting compression…" : null}
             onClear={clearSelection}
             onCompress={compressSelectedImages}
           />

@@ -17,11 +17,7 @@ export type FilterId = "all" | ImageFormat;
 export type SortOrder = "largest" | "smallest" | "name";
 
 export const LARGE_IMAGE_THRESHOLD_MEGABYTES = 10;
-export const MIN_THUMBNAIL_SIZE_PIXELS = 160;
-export const MAX_THUMBNAIL_SIZE_PIXELS = 320;
 export const DEFAULT_THUMBNAIL_SIZE_PIXELS = 200;
-// Share of an image's size that compression is expected to remove.
-export const EXPECTED_SAVINGS_RATIO = 0.84;
 
 export const FILTER_OPTIONS: { id: FilterId; label: string }[] = [
   { id: "all", label: "All" },

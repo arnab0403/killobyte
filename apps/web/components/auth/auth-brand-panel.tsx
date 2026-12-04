@@ -16,10 +16,10 @@ export function AuthBrandPanel() {
 
       <div className="relative flex max-w-md flex-1 flex-col justify-center gap-3">
         <h2 className="text-4xl font-semibold leading-tight tracking-tight text-white">
-          Make more room for your photos.
+          Make smaller copies of your photos.
         </h2>
         <p className="text-sm leading-6 text-white/75">
-          Preview how much storage smaller images could save.
+          Sign in first, then choose images from your Google Drive.
         </p>
       </div>
     </div>

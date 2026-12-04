@@ -1,5 +1,6 @@
 import crypto = require("node:crypto");
 import authRepository = require("./auth.repository");
+import userRepository = require("../user/user.repository");
 import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
 
 const googleIdentityScopes = ["openid", "email", "profile"];
@@ -66,9 +67,32 @@ async function completeGoogleSignIn(
   if (!identity?.sub || identity.nonce !== attempt.nonce || !identity.email || !identity.email_verified) {
     throw new Error("Google did not verify the sign-in identity.");
   }
+  if (attempt.expectedUserId && identity.sub !== attempt.expectedUserId) {
+    throw new Error("DriveAccountMismatch");
+  }
 
-  const user: AuthUser = { id: identity.sub, email: identity.email, name: identity.name || identity.email };
+  const profile = await userRepository.upsertUser({
+    _id: identity.sub,
+    email: identity.email,
+    name: identity.name || identity.email,
+    avatarUrl: identity.picture || null,
+  });
+  if (!profile) throw new Error("The signed-in user could not be saved.");
+  const user: AuthUser = {
+    id: profile._id,
+    email: profile.email,
+    name: profile.name,
+    avatarUrl: profile.avatarUrl,
+  };
   return { user, driveAccess: readDriveAccess(tokens) };
 }
 
-export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn };
+// Describes the current permission without returning the access token to the browser.
+function describeDriveAccess(driveAccess: DriveAccess | undefined) {
+  if (!driveAccess) return { connected: false, status: "not-connected" as const };
+  if (driveAccess.expiresAt <= Date.now()) return { connected: false, status: "expired" as const };
+  if (!driveAccess.canUpload) return { connected: false, status: "limited" as const };
+  return { connected: true, status: "connected" as const };
+}
+
+export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveAccess };

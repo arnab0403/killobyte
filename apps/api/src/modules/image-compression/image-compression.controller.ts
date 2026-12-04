@@ -1,10 +1,14 @@
 import driveRequest = require("../shared/drive-request");
+import mongodb = require("mongodb");
+import queueRepository = require("../optimization/job-queue.repository");
 import compressionService = require("./image-compression.service");
 import type { Request, Response } from "express";
+import type { JobImage } from "../optimization/optimization.types";
 
 const maxImagesPerRequest = 20;
 // Drive IDs use only these characters, which also keeps them safe inside Drive search queries.
 const driveFileIdPattern = /^[\w-]+$/;
+const maxImagesPerJob = 1000;
 
 // Returns the requested IDs without repeats, or null when the request body is not acceptable.
 function readImageIds(body: unknown) {
@@ -13,6 +17,22 @@ function readImageIds(body: unknown) {
   // Rejects anything that is not shaped like a Drive file ID.
   if (!imageIds.every((id): id is string => typeof id === "string" && driveFileIdPattern.test(id))) return null;
   return [...new Set(imageIds)];
+}
+
+// Validates a bounded selection and keeps one display name per Drive file.
+function readJobImages(body: unknown): JobImage[] | null {
+  if (typeof body !== "object" || body === null || !("images" in body)) return null;
+  const { images } = body;
+  if (!Array.isArray(images) || images.length === 0 || images.length > maxImagesPerJob) return null;
+
+  const uniqueImages = new Map<string, JobImage>();
+  for (const image of images as unknown[]) {
+    if (typeof image !== "object" || image === null || !("id" in image) || !("name" in image)) return null;
+    const { id, name } = image;
+    if (typeof id !== "string" || id.length > 200 || !driveFileIdPattern.test(id) || typeof name !== "string") return null;
+    uniqueImages.set(id, { id, name: name.slice(0, 256) || id });
+  }
+  return [...uniqueImages.values()];
 }
 
 // Builds the handler that accepts compression requests from the web app only.
@@ -29,7 +49,7 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
     }
 
     const driveAccess = driveRequest.requireDriveAccess(request, response);
-    const userId = request.session.user?.id;
+    const userId = request.authUser?.id;
     if (!driveAccess || !userId) return;
 
     if (!driveAccess.canUpload) {
@@ -56,15 +76,49 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
 
     busyUserIds.add(userId);
     try {
-      response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds));
+      response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds, userId));
     } catch (error) {
-      driveRequest.sendDriveError(response, error);
+      if (driveRequest.readErrorStatus(error) === 401) {
+        driveRequest.sendDriveError(request, response, error);
+      } else if (error instanceof mongodb.MongoServerError && error.code === 11000) {
+        response.status(409).json({ error: "CompressionRunning", message: "A compression job is already running." });
+      } else {
+        console.error("Optimization request failed:", error instanceof Error ? error.message : "Unknown error");
+        response.status(503).json({ error: "OptimizationUnavailable", message: "The job could not be completed. You can retry safely." });
+      }
     } finally {
       busyUserIds.delete(userId);
     }
   }
 
-  return { compressImages };
+  // Persists a whole selection and hands its ID back before the worker starts compression.
+  async function startJob(request: Request, response: Response) {
+    if (request.get("origin") !== webOrigin) {
+      response.sendStatus(403);
+      return;
+    }
+    const driveAccess = driveRequest.requireDriveAccess(request, response);
+    const userId = request.authUser?.id;
+    if (!driveAccess || !userId) return;
+    if (!driveAccess.canUpload) {
+      response.status(403).json({ error: "DriveUploadNotAllowed", message: "Reconnect Google Drive and allow Killobyte to save files." });
+      return;
+    }
+    const images = readJobImages(request.body);
+    if (!images) {
+      response.status(400).json({ error: "InvalidRequest", message: `Select between 1 and ${maxImagesPerJob} images to compress.` });
+      return;
+    }
+
+    try {
+      const jobId = await queueRepository.enqueueJob(userId, request.sessionID, images);
+      response.status(202).json({ jobId });
+    } catch {
+      response.status(503).json({ error: "OptimizationUnavailable", message: "The job could not be started. Try again." });
+    }
+  }
+
+  return { compressImages, startJob };
 }
 
 export = createCompressionController;

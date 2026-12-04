@@ -1,6 +1,7 @@
-import crypto = require("node:crypto");
 import process = require("node:process");
 import session = require("express-session");
+import mongoStore = require("connect-mongo");
+import type { MongoClient } from "mongodb";
 
 const sessionCookieName = "killobyte_session";
 
@@ -16,13 +17,29 @@ function readSessionCookieOptions() {
   return { httpOnly: true, sameSite: "lax" as const, secure, path: "/" };
 }
 
+// Opens the encrypted session store shared by HTTP requests and background jobs.
+function createSessionStore(client: MongoClient, dbName: string) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET must be set before starting the API.");
+
+  return mongoStore.MongoStore.create({
+    clientPromise: Promise.resolve(client),
+    dbName,
+    collectionName: "sessions",
+    cryptoAdapter: mongoStore.createWebCryptoAdapter({ secret }),
+  });
+}
+
 // Creates the session middleware that every signed-in route must share to see the same sessions.
-function createSessionMiddleware() {
+function createSessionMiddleware(client: MongoClient, dbName: string, store = createSessionStore(client, dbName)) {
   const cookieOptions = readSessionCookieOptions();
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET must be set before starting the API.");
 
   return session({
     name: sessionCookieName,
-    secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
+    secret,
+    store,
     resave: false,
     saveUninitialized: false,
     proxy: cookieOptions.secure,
@@ -30,4 +47,4 @@ function createSessionMiddleware() {
   });
 }
 
-export = { sessionCookieName, readWebUrl, readSessionCookieOptions, createSessionMiddleware };
+export = { sessionCookieName, readWebUrl, readSessionCookieOptions, createSessionStore, createSessionMiddleware };

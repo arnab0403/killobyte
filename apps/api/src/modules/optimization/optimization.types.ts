@@ -1,0 +1,43 @@
+import type { CompressionResult } from "../image-compression/image-compression.types";
+
+// One successfully saved Drive copy, uniquely identified by its user and original image.
+export type OptimizationResultRecord = {
+  userId: string;
+  sourceFileId: string;
+  outputFileId: string;
+  originalBytes: number;
+  optimizedBytes: number;
+  bytesSaved: number;
+  lastJobId: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+// A user's requested batch and its progress through the backend.
+export type OptimizationJobRecord = {
+  _id: string;
+  userId: string;
+  status: "queued" | "running" | "completed" | "partial" | "failed";
+  requested: number;
+  succeeded: number;
+  failed: number;
+  results: CompressionResult[];
+  startedAt: Date;
+  updatedAt: Date;
+  finishedAt?: Date;
+  images?: JobImage[];
+  currentFileId?: string;
+  error?: JobError;
+  active?: true;
+  queue?: JobQueue;
+};
+
+export type JobImage = { id: string; name: string };
+export type JobError = { message: string; needsReconnect: boolean };
+
+// Internal worker ownership and a reference to the encrypted Drive session.
+export type JobQueue = { sessionId: string; leaseUntil: Date; leaseId?: string };
+export type ClaimedJob = OptimizationJobRecord & {
+  images: JobImage[];
+  queue: JobQueue & { leaseId: string };
+};

@@ -4,6 +4,8 @@ export type GoogleSignInAttempt = {
   nonce: string;
   codeVerifier: string;
   startedAt: number;
+  expectedUserId?: string;
+  returnJobId?: string;
 };
 
 // The short-lived Drive permission kept on the server after the user connects Drive.
@@ -19,4 +21,5 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string;
+  avatarUrl: string | null;
 };

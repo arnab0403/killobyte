@@ -30,3 +30,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Add a concise comment immediately above every function, component, hook, callback, event handler, utility, and API handler.
 - Each comment must explain what the function is used for or why it exists, not merely repeat its name or implementation.
 - Keep comments accurate whenever behavior changes, and remove comments that no longer describe the code.
+
+## Application flow and file organization
+
+- Keep the signed-in journey in this order: Google sign-in, dashboard, Google Drive connection, image selection, optimization, and results.
+- Protect workspace pages and show a clear reconnect action when Drive access is unavailable.
+- Put frontend requests to application APIs in `apps/web/lib/api/`. Components should call those functions instead of constructing API requests themselves.
+- Organize backend features by module. Each module should keep HTTP routing and validation in its controller, business rules in its service, and database or external-service access in its repository.
+- Keep every frontend component file at or below 300 lines. Split large components into focused files before adding more behavior.
+- Comment every new or changed route handler, component, hook, callback, and function immediately above its declaration, explaining its purpose.
+
+## Incremental delivery
+
+- Complete the requested work in reviewable steps. After each step, run the relevant typecheck, lint, build, or focused tests and fix any failure before proceeding.
+- Leave changes unstaged and uncommitted unless the user explicitly requests staging or a commit. When committing, stage only files belonging to the requested change, use the repository's configured user name and email, and preserve unrelated worktree changes.

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import { BatchProgressView } from "@/components/batch-progress/batch-progress-view";
+import { redirect } from "next/navigation";
+import { compressionJobPath, isActiveCompressionJob } from "@/lib/api/compression-jobs";
+import { getCurrentSession } from "@/lib/api/server-session";
 
 export const metadata: Metadata = {
   title: "Compressing Batch — Killobyte",
 };
 
-// Live progress page shown while a batch of images is being compressed.
-export default function BatchRunningPage() {
-  return <BatchProgressView />;
+// Recovers a current job when a browser opens the progress route without its ID.
+export default async function BatchRunningPage() {
+  const session = await getCurrentSession();
+  const job = session?.currentJob;
+  redirect(job && isActiveCompressionJob(job.status) ? compressionJobPath(job.id) : "/activity");
 }

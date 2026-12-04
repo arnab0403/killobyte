@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, LoaderCircle } from "lucide-react";
 import { AnimatedButton, AnimatedLink } from "@/components/motion/animated-action";
+import { endBrowserSession, readBrowserSession, startGoogleSignIn } from "@/lib/api/auth";
 
 type SignedInUser = { name: string; email: string };
 
@@ -43,12 +44,7 @@ export function GoogleSignIn() {
     // Updates the screen with the current account and any sign-in error.
     async function loadSession() {
       try {
-        const response = await fetch("/api/auth/session", {
-          cache: "no-store",
-          signal: abortController.signal,
-        });
-        if (!response.ok) throw new Error("Session request failed.");
-        const session = (await response.json()) as { user: SignedInUser | null };
+        const session = await readBrowserSession(abortController.signal);
         if (abortController.signal.aborted) return;
         setUser(session.user);
 
@@ -73,7 +69,7 @@ export function GoogleSignIn() {
   function startSignIn() {
     setPendingAction("sign-in");
     setMessage(null);
-    window.location.assign(new URL("/api/auth/google", window.location.origin));
+    startGoogleSignIn();
   }
 
   // Destroys the backend session before clearing the signed-in state on the screen.
@@ -81,8 +77,7 @@ export function GoogleSignIn() {
     setPendingAction("sign-out");
     setMessage(null);
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error("Sign-out failed.");
+      await endBrowserSession();
       setUser(null);
     } catch {
       setMessage("Couldn’t sign you out. Please try again.");

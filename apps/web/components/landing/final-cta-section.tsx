@@ -4,8 +4,8 @@ import { RiseIn } from "@/components/motion/rise-in";
 
 const REASSURANCES = [
   "No credit card required",
-  "Safe read/write permissions",
-  "Cancel anytime",
+  "Choose which images to optimize",
+  "Originals remain unchanged",
 ];
 
 // Closing call to action that sends visitors to connect their Google Drive.
@@ -23,11 +23,10 @@ export function FinalCtaSection() {
           <HardDrive className="size-7 text-white" />
         </div>
         <h2 className="max-w-xl text-[32px] leading-10 text-white">
-          Ready to reclaim up to 80% of your Google Drive space?
+          Ready to make smaller copies of your Drive images?
         </h2>
         <p className="mb-8 mt-1.5 max-w-lg text-[15px] leading-6 text-[var(--border-strong)]">
-          Connect securely, analyze potential savings in real-time, and compress
-          locally with zero data transfer to our servers.
+          Sign in with Google, connect your Drive, and choose images to optimize.
         </p>
 
         <AnimatedLink
@@ -36,7 +35,7 @@ export function FinalCtaSection() {
           className="px-5 shadow-md sm:px-8"
         >
           <HardDrive className="size-5" />
-          <span>Connect Google Drive Now</span>
+          <span>Get started with Google</span>
         </AnimatedLink>
 
         <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--border-strong)]">

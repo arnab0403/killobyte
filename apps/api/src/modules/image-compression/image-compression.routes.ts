@@ -8,6 +8,7 @@ function createImageCompressionRouter() {
   const compressionController = createCompressionController({ webOrigin: authSession.readWebUrl().origin });
 
   router.post("/", express.json({ limit: "10kb" }), compressionController.compressImages);
+  router.post("/jobs", express.json({ limit: "2mb" }), compressionController.startJob);
 
   return router;
 }

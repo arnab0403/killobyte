@@ -4,45 +4,65 @@ import morgan = require("morgan");
 import process = require("node:process");
 import createAuthRouter = require("./modules/auth/auth.routes");
 import authSession = require("./modules/auth/auth.session");
+import authToken = require("./modules/auth/auth.token");
+import databaseService = require("./modules/database/database.service");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
+import compressionWorker = require("./modules/image-compression/image-compression.worker");
+import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
+import createMeRouter = require("./modules/me/me.routes");
+import optimizationRepository = require("./modules/optimization/optimization.repository");
+import createOptimizationRouter = require("./modules/optimization/optimization.routes");
 
-const app = express();
-const PORT = Number(process.env.PORT || 5001);
+// Opens MongoDB before requests can create sessions or update user records.
+async function startServer() {
+  const { client, dbName } = await databaseService.connectDatabase();
+  await optimizationRepository.ensureIndexes();
+  const sessionStore = authSession.createSessionStore(client, dbName);
 
-// Makes request cookies available to any route that needs them.
-app.use(cookieParser());
+  const app = express();
+  const port = Number(process.env.PORT || 5001);
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/jobs"];
 
-// Logs paths without query parameters that can contain Google authorization codes.
-morgan.token<express.Request>("url", (request) => request.originalUrl.split("?")[0]);
-app.use(morgan("dev"));
+  app.use(cookieParser());
 
+  // Keeps Google authorization codes out of request logs.
+  morgan.token<express.Request>("url", (request) => request.originalUrl.split("?")[0]);
+  app.use(morgan("dev"));
 
-// simple way to check whether Express is running.
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
+  // Reports whether the API process is available.
+  app.get("/api/health", (_request, response) => {
+    response.json({ status: "ok" });
+  });
 
-const personalPaths = ["/api/auth", "/api/images", "/api/image-compression"];
+  // Keeps personalized responses and OAuth callback URLs out of caches and referrers.
+  app.use(personalPaths, (_request, response, next) => {
+    response.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+    next();
+  });
 
-// Keeps personalized responses and OAuth callback URLs out of caches and referrers.
-app.use(personalPaths, (_request, response, next) => {
-  response.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-  next();
-});
+  // Shares one persistent store across every signed-in module.
+  app.use(personalPaths, authSession.createSessionMiddleware(client, dbName, sessionStore));
+  app.use(personalPaths, authToken.loadAuthenticatedUser);
 
-// One shared instance lets every module read sessions created during sign-in.
-app.use(personalPaths, authSession.createSessionMiddleware());
+  app.use("/api/auth", createAuthRouter());
+  app.use("/api/me", authToken.requireAuthenticatedUser, createMeRouter());
+  app.use("/api/images", authToken.requireAuthenticatedUser, createImageRouter());
+  app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
+  app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
+  // Anonymous local compression does not need a Google account or session.
+  app.use("/api/local-compression", createLocalCompressionRouter());
 
-app.use("/api/auth", createAuthRouter());
-app.use("/api/images", createImageRouter());
-app.use("/api/image-compression", createImageCompressionRouter());
+  // Starts listening only after the database and its indexes are ready.
+  app.listen(port, (error) => {
+    if (error) throw error;
+    compressionWorker.startCompressionWorker(sessionStore);
+    console.log(`API listening on http://localhost:${port}`);
+  });
+}
 
-// Reports the startup URL or surfaces a port binding error.
-app.listen(PORT, (error) => {
-  if (error) {
-    throw error;
-  }
-
-  console.log(`API listening on http://localhost:${PORT}`);
+// Fails startup visibly if database or session configuration is unavailable.
+void startServer().catch((error: unknown) => {
+  console.error("API startup failed:", error);
+  process.exitCode = 1;
 });

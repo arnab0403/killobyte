@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { DriveApiError, DriveImageListResponse } from "@/lib/drive-types";
+import { useEffect, useRef, useState } from "react";
+import { requestDriveImages } from "@/lib/api/drive";
 import { toGalleryImage, type GalleryImage } from "./gallery-data";
 
 type ReadyState = {
@@ -16,18 +16,12 @@ export type DriveImagesState =
 
 const LOAD_FAILURE_MESSAGE = "Your Drive images could not be loaded.";
 
-// Asks the API for one page of Drive images and describes the outcome for the screen.
-async function fetchImagePage(pageToken: string | null, signal?: AbortSignal): Promise<DriveImagesState> {
-  const query = pageToken ? `?${new URLSearchParams({ pageToken })}` : "";
-  const response = await fetch(`/api/drive/images${query}`, { cache: "no-store", signal: signal ?? null });
-  if (response.status === 401) return { status: "needs-connection" };
+// Converts the next available Drive page into gallery images and keeps its cursor.
+async function fetchImagePage(pageToken: string | null, signal: AbortSignal): Promise<Exclude<DriveImagesState, { status: "loading" }>> {
+  const result = await requestDriveImages(pageToken, signal);
+  if (result.status !== "ready") return result;
 
-  if (!response.ok) {
-    const { message } = (await response.json()) as DriveApiError;
-    return { status: "error", message };
-  }
-
-  const { images, nextPageToken } = (await response.json()) as DriveImageListResponse;
+  const { images, nextPageToken } = result.page;
   return { status: "ready", images: images.map(toGalleryImage), nextPageToken };
 }
 
@@ -44,10 +38,12 @@ export function useDriveImages() {
   const [attempt, setAttempt] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const pageRequestsRef = useRef<AbortController | null>(null);
 
   // Fetches the first page and ignores the result if the page closed or a newer reload started.
   useEffect(() => {
     const abortController = new AbortController();
+    pageRequestsRef.current = abortController;
 
     fetchImagePage(null, abortController.signal)
       // Shows the first images, connect prompt, or error.
@@ -60,19 +56,22 @@ export function useDriveImages() {
         setState({ status: "error", message: LOAD_FAILURE_MESSAGE });
       });
 
-    // Cancels the request that is no longer needed.
+    // Cancels any page requests for this gallery load.
     return () => abortController.abort();
   }, [attempt]);
 
   // Fetches the page after the last one shown, keeping the current images if it fails.
   async function loadMore() {
     if (state.status !== "ready" || !state.nextPageToken || isLoadingMore) return;
+    const signal = pageRequestsRef.current?.signal;
+    if (!signal || signal.aborted) return;
     const requestedToken = state.nextPageToken;
     setIsLoadingMore(true);
     setLoadMoreError(null);
 
     try {
-      const result = await fetchImagePage(requestedToken);
+      const result = await fetchImagePage(requestedToken, signal);
+      if (signal.aborted) return;
       if (result.status === "error") {
         setLoadMoreError(result.message);
         return;
@@ -84,16 +83,19 @@ export function useDriveImages() {
         return result.status === "ready" ? appendPage(current, result) : result;
       });
     } catch {
-      setLoadMoreError(LOAD_FAILURE_MESSAGE);
+      if (!signal.aborted) setLoadMoreError(LOAD_FAILURE_MESSAGE);
     } finally {
-      setIsLoadingMore(false);
+      if (!signal.aborted) setIsLoadingMore(false);
     }
   }
 
-  // Shows the loading screen and starts again from the first page.
+  // Cancels in-flight paging and starts again from the first page.
   function reload() {
+    pageRequestsRef.current?.abort();
     setState({ status: "loading" });
+    setIsLoadingMore(false);
     setLoadMoreError(null);
+    // Restarts the loading effect even when the gallery is already loading.
     setAttempt((currentAttempt) => currentAttempt + 1);
   }
 

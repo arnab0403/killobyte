@@ -1,3 +1,4 @@
+import optimizationRepository = require("../optimization/optimization.repository");
 import imageRepository = require("./image.repository");
 import type { DriveImage, DriveImagePage } from "./image.types";
 
@@ -10,8 +11,8 @@ function resizeThumbnailLink(thumbnailLink: string) {
   return thumbnailLink.replace(/=s\d+$/, `=s${thumbnailWidthPixels}`);
 }
 
-// Returns one batch of image details, starting where the page token left off.
-async function listImagePage(accessToken: string, pageToken: string | undefined): Promise<DriveImagePage> {
+// Removes tracked originals and copies while preserving Drive's pagination cursor.
+async function listImagePage(userId: string, accessToken: string, pageToken: string | undefined): Promise<DriveImagePage> {
   const { files, nextPageToken } = await imageRepository.fetchImagePage(accessToken, imagesPerPage, pageToken);
   const images: DriveImage[] = [];
 
@@ -26,7 +27,18 @@ async function listImagePage(accessToken: string, pageToken: string | undefined)
     });
   }
 
-  return { images, nextPageToken };
+  const pageFileIds = images.map(
+    // Restricts the optimization lookup to files that can be shown on this page.
+    (image) => image.id,
+  );
+  const optimizedFileIds = await optimizationRepository.findOptimizedFileIds(userId, pageFileIds);
+  return {
+    images: images.filter(
+      // Leaves images eligible when there is no successful result for this user.
+      (image) => !optimizedFileIds.has(image.id),
+    ),
+    nextPageToken,
+  };
 }
 
 export = { listImagePage };

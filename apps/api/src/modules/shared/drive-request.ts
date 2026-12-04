@@ -9,10 +9,10 @@ function sendDriveNotConnected(response: Response) {
 }
 
 // Returns usable Drive access, or answers the request explaining why there is none.
-function requireDriveAccess(request: Pick<Request, "session" | "headers">, response: Response) {
-  const { user, driveAccess } = request.session;
+function requireDriveAccess(request: Pick<Request, "session" | "headers" | "authUser">, response: Response) {
+  const { driveAccess } = request.session;
 
-  if (!user) {
+  if (!request.authUser) {
     // Separates a browser that sent no cookie from a cookie whose session no longer exists.
     const hasSessionCookie = request.headers.cookie?.includes("killobyte_session=");
     console.warn(
@@ -43,13 +43,14 @@ function readErrorStatus(error: unknown) {
 }
 
 // Answers a failed Google request without exposing its details to the client.
-function sendDriveError(response: Response, error: unknown) {
+function sendDriveError(request: Request, response: Response, error: unknown) {
   // Logs only the status and message because the full Google error includes the access token.
   const reason = error instanceof Error ? error.message : "Unknown error";
   console.error(`Drive request failed (Google status ${readErrorStatus(error) ?? "none"}): ${reason}`);
 
   // Google rejects the token after, for example, the user revokes access.
   if (readErrorStatus(error) === 401) {
+    delete request.session.driveAccess;
     sendDriveNotConnected(response);
     return;
   }
