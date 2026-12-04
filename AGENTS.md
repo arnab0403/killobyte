@@ -43,4 +43,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Incremental delivery
 
 - Complete the requested work in reviewable steps. After each step, run the relevant typecheck, lint, build, or focused tests and fix any failure before proceeding.
-- Commit each verified step separately using the repository's configured user name and email. Stage only files belonging to that step, and preserve unrelated worktree changes.
+- Leave changes unstaged and uncommitted unless the user explicitly requests staging or a commit. When committing, stage only files belonging to the requested change, use the repository's configured user name and email, and preserve unrelated worktree changes.
