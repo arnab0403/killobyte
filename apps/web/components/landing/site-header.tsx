@@ -33,6 +33,7 @@ export function SiteHeader() {
             <Link href="/#how-it-works" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">How it works</Link>
             <Link href="/gallery" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Gallery</Link>
             <Link href="/dashboard" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Dashboard</Link>
+            <Link href="/payments" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Payments</Link>
           </nav>
           <div className="flex h-12 items-center gap-3 rounded-xl bg-background px-3 shadow-sm sm:px-4 lg:gap-4">
             <Link href="/connect" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Sign in</Link>
