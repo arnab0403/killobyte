@@ -32,7 +32,7 @@ export function SelectionDock({
       exit={hiddenState}
       transition={{ duration: reduceMotion ? 0 : 0.18 }}
       inert={!isPresent}
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-3 lg:left-72"
+      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-3 md:left-22"
     >
       <aside className="pointer-events-auto flex max-w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-white/15 bg-neutral/95 px-3 py-2 text-white shadow-[0_12px_40px_rgba(25,19,57,0.32)] backdrop-blur-md sm:px-5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
