@@ -8,7 +8,7 @@ import "@/components/payments/payment-page.css";
 
 export const metadata: Metadata = {
   title: "Payments — Killobyte",
-  description: "Compare Killobyte's weekly and monthly image plans.",
+  description: "Compare optimization quotas and validity for Killobyte's Starter, Basic, and Pro plans.",
 };
 
 // Shows the available plan details on a light public page.
@@ -27,7 +27,7 @@ export default function PaymentsPage() {
           <div className="max-w-2xl">
             <p className="text-sm font-semibold text-accent">Payments</p>
             <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-foreground md:text-5xl">Choose your plan</h1>
-            <p className="mt-4 text-base leading-7 text-secondary">Compare the validity and image allowances for each option.</p>
+            <p className="mt-4 text-base leading-7 text-secondary">Use your total optimization quota any time during your plan’s validity.</p>
           </div>
           <PaymentPlanGrid />
         </main>

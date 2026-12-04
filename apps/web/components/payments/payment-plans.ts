@@ -2,44 +2,48 @@ export type PaymentPlan = {
   id: string;
   name: string;
   description: string;
-  price: string;
-  validity: string;
-  totalFiles: string;
-  dailyLimit?: string;
-  emphasis: "none" | "accent" | "pearl";
-  badge?: string;
+  priceInr: number;
+  optimizationQuotaGb: number;
+  validityDays: number;
+  processing: "Standard" | "Priority";
+  support: "Basic" | "Priority";
+  bestFor: string;
+  isRecommended?: boolean;
 };
 
 export const PAYMENT_PLANS: PaymentPlan[] = [
   {
-    id: "weekly",
-    name: "Weekly",
-    description: "For occasional image batches and short projects.",
-    price: "₹49",
-    validity: "1 week",
-    totalFiles: "1,000 files",
-    emphasis: "none",
+    id: "starter",
+    name: "Starter",
+    description: "For occasional image optimization and small projects.",
+    priceInr: 49,
+    optimizationQuotaGb: 20,
+    validityDays: 7,
+    processing: "Standard",
+    support: "Basic",
+    bestFor: "Occasional users who want to optimize smaller image collections.",
   },
   {
-    id: "monthly",
-    name: "Monthly",
-    description: "More room for regular image work throughout the month.",
-    price: "₹129",
-    validity: "1 month",
-    totalFiles: "10,000 files",
-    dailyLimit: "2,000 files per day",
-    emphasis: "accent",
-    badge: "Monthly plan",
+    id: "basic",
+    name: "Basic",
+    description: "More room for regular image optimization throughout the month.",
+    priceInr: 129,
+    optimizationQuotaGb: 125,
+    validityDays: 30,
+    processing: "Standard",
+    support: "Basic",
+    bestFor: "Regular users who frequently optimize images from Google Drive.",
   },
   {
-    id: "unlimited",
-    name: "Monthly Unlimited",
-    description: "Unlimited total files for high-volume work, with a daily cap.",
-    price: "₹199",
-    validity: "1 month",
-    totalFiles: "Unlimited files",
-    dailyLimit: "5,000 files per day",
-    emphasis: "pearl",
-    badge: "High-volume plan",
+    id: "pro",
+    name: "Pro",
+    description: "Designed for power users who frequently optimize large image collections.",
+    priceInr: 199,
+    optimizationQuotaGb: 300,
+    validityDays: 30,
+    processing: "Priority",
+    support: "Priority",
+    bestFor: "Freelancers, photographers and designers handling large image collections.",
+    isRecommended: true,
   },
 ];
