@@ -16,7 +16,7 @@ export default function PaymentsPage() {
   return (
     <>
       <IconRail footer={<RailSignInLink />} />
-      <div className="payment-pearl-wash min-h-svh bg-background md:pl-22">
+      <div className="payment-pearl-wash min-h-svh bg-background md:pl-20">
         <header className="border-b border-border bg-background">
           <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-6 md:px-8">
             <BrandLogo />

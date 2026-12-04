@@ -20,7 +20,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           <SignOutButton compact />
         </>
       } />
-      <div className="md:pl-22">
+      <div className="md:pl-20">
         <AppTopbar user={session.user} />
         <main className="min-h-screen w-full bg-background pt-16">
           <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-7 px-4 py-8 md:px-8">

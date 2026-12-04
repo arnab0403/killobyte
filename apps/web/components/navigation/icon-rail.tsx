@@ -5,7 +5,7 @@ import { IconRailNav } from "./icon-rail-nav";
 // Keeps compact navigation fixed beside pages from the tablet breakpoint upward.
 export function IconRail({ footer }: { footer?: React.ReactNode }) {
   return (
-    <aside className="fixed left-0 top-0 z-50 hidden h-full w-22 flex-col items-center border-r bg-background px-2 py-5 md:flex">
+    <aside className="fixed left-0 top-0 z-50 hidden h-full w-20 flex-col items-center border-r bg-background px-2 py-5 md:flex">
       <Link href="/" aria-label="Killobyte home" className="rounded-lg p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <BrandMark />
       </Link>

@@ -13,7 +13,7 @@ export default function ConnectPage() {
   return (
     <>
       <IconRail footer={<RailSignInLink />} />
-      <div className="md:pl-22">
+      <div className="md:pl-20">
         <div className="grid min-h-screen bg-background lg:grid-cols-2">
           <AuthBrandPanel />
           <ConnectCard />
