@@ -1,0 +1,22 @@
+.hero-floating-tile {
+  animation: hero-tile-float 7s ease-in-out infinite alternate;
+}
+
+.hero-floating-tiles > div:nth-child(2n) .hero-floating-tile {
+  animation-duration: 8.5s;
+  animation-delay: -2s;
+}
+
+.hero-floating-tiles > div:nth-child(3n) .hero-floating-tile {
+  animation-duration: 6s;
+  animation-delay: -3.5s;
+}
+
+@keyframes hero-tile-float {
+  from { transform: translateY(-8px); }
+  to { transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-floating-tile { animation: none; }
+}
