@@ -6,21 +6,26 @@ import { HowItWorksSection } from "@/components/landing/how-it-works-section";
 import { LocalDropzoneSection } from "@/components/landing/local-dropzone-section";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
+import { IconRail } from "@/components/navigation/icon-rail";
+import { RailSignInLink } from "@/components/navigation/icon-rail-nav";
 
 // Marketing landing page served at "/", composed from the landing sections.
 export default function Home() {
   return (
     <>
-      <SiteHeader />
-      <main className="w-full bg-background pt-16">
-        <AnnouncementBar />
-        <HeroSection />
-        <HowItWorksSection />
-        <FeatureGridSection />
-        <LocalDropzoneSection />
-        <FinalCtaSection />
-      </main>
-      <SiteFooter />
+      <IconRail footer={<RailSignInLink />} />
+      <div className="md:pl-22">
+        <SiteHeader />
+        <main className="w-full bg-background pt-16">
+          <AnnouncementBar />
+          <HeroSection />
+          <HowItWorksSection />
+          <FeatureGridSection />
+          <LocalDropzoneSection />
+          <FinalCtaSection />
+        </main>
+        <SiteFooter />
+      </div>
     </>
   );
 }

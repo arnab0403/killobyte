@@ -26,7 +26,7 @@ export function BrandLogo({ size = "md" }: { size?: "md" | "sm" }) {
 // Fixed top navigation with product links, sign-in, and the main Drive call to action.
 export function SiteHeader() {
   return (
-    <header className="fixed top-0 z-50 w-full border-b bg-background/80 backdrop-blur-xl">
+    <header className="fixed left-0 right-0 top-0 z-50 border-b bg-background/80 backdrop-blur-xl md:left-22">
       <div className={`flex h-16 w-full items-center justify-between ${LANDING_GUTTER_CLASSES}`}>
         <div className="flex items-center gap-6">
           <BrandLogo />
