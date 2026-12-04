@@ -3,3 +3,24 @@
     radial-gradient(ellipse 60% 70% at 0% 100%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%),
     radial-gradient(ellipse 35% 35% at 55% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 80%);
 }
+
+@media (max-height: 700px) {
+  .home-stage-content {
+    gap: 1.5rem;
+    padding-top: 5rem;
+    padding-bottom: 1rem;
+  }
+
+  .home-stage-content h1 {
+    font-size: clamp(2.125rem, 6vw, 4.5rem);
+  }
+
+  .home-stage-content p {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .home-stage-content #drag-drop-zone > div:first-child > * {
+    min-height: 5.5rem;
+  }
+}

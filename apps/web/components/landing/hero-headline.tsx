@@ -14,12 +14,13 @@ export function HeroHeadline() {
       <motion.h1
         {...INTRO_ENTRANCE}
         transition={INTRO_TRANSITION}
-        className={`text-[clamp(3rem,7.5vw,7rem)] font-extrabold leading-[0.95] tracking-[-0.05em] text-primary-foreground lg:text-[clamp(3rem,5vw,7rem)] ${REDUCED_MOTION_CLASSES}`}
+        className={`text-[clamp(2.25rem,7.5vw,7rem)] font-extrabold leading-[0.95] tracking-[-0.05em] text-primary-foreground lg:text-[clamp(3rem,5vw,7rem)] ${REDUCED_MOTION_CLASSES}`}
       >
         <span className="block">Shrink images.</span>
         <span className="block">Keep originals.</span>
       </motion.h1>
       <motion.p
+        id="how-it-works"
         {...INTRO_ENTRANCE}
         transition={{ ...INTRO_TRANSITION, delay: 0.18 }}
         className={`mt-6 max-w-xl text-base text-[var(--border-strong)] md:text-lg ${REDUCED_MOTION_CLASSES}`}
