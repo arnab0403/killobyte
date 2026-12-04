@@ -1,0 +1,7 @@
+.payment-pearl-wash {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 7%, var(--background)),
+    var(--background) 30rem
+  );
+}
