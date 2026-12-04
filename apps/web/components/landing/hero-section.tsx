@@ -1,103 +1,19 @@
-import { AnimatedLink } from "@/components/motion/animated-action";
-import { FileUp, HardDrive, Lock, ShieldCheck } from "lucide-react";
-import * as motion from "motion/react-client";
+import { LANDING_GUTTER_CLASSES } from "./landing-layout";
+import { HeroFloatingTiles } from "./hero-floating-tiles";
+import { HeroHeadline } from "./hero-headline";
+import { HeroUploadCard } from "./hero-upload-card";
 import "./hero-section.css";
 
-const TRUST_SIGNALS = [
-  { icon: Lock, label: "Google account sign-in" },
-  { icon: ShieldCheck, label: "Originals stay unchanged" },
-  { icon: HardDrive, label: "Optimized copies in Drive" },
-];
-
-const INTRO_ENTRANCE = {
-  initial: { opacity: 0, y: 18, filter: "blur(6px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-};
-
-const INTRO_TRANSITION = { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const };
-const REDUCED_MOTION_CLASSES = "motion-reduce:transform-none! motion-reduce:opacity-100! motion-reduce:filter-none!";
-const FOCUS_REVEAL_CLASSES = "focus-within:transform-none! focus-within:opacity-100! focus-within:filter-none!";
-
-// Top-of-page pitch that directs visitors into the Google sign-in flow.
+// Places the upload workflow and product pitch on the home page's dark stage.
 export function HeroSection() {
   return (
-    <section className="relative w-full overflow-hidden bg-background px-5 pb-20 md:px-[8%] md:pb-28">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] opacity-40 [background-size:24px_24px]" />
-
-      <div aria-hidden="true" className="hero-ambient-light" />
-
-      <div className="relative mx-auto flex max-w-6xl flex-col items-center text-center">
-        <HeroIntro />
+    <section className="relative min-h-svh w-full overflow-hidden bg-neutral">
+      <div aria-hidden="true" className="hero-stage-glow pointer-events-none absolute inset-0" />
+      <HeroFloatingTiles />
+      <div className={`relative z-10 grid min-h-svh items-center gap-10 pb-20 pt-24 lg:grid-cols-[22rem_1fr] ${LANDING_GUTTER_CLASSES}`}>
+        <div className="order-2 mx-auto w-full max-w-[22rem] lg:order-1 lg:mx-0"><HeroUploadCard /></div>
+        <div className="order-1 lg:order-2"><HeroHeadline /></div>
       </div>
     </section>
-  );
-}
-
-// Reveals the badge, headline, supporting copy, and actions in sequence on page load.
-function HeroIntro() {
-  return (
-    <div className="flex min-h-[calc(100vh-var(--spacing)*35)] flex-col items-center justify-center py-8 text-center">
-      <motion.div
-        {...INTRO_ENTRANCE}
-        transition={INTRO_TRANSITION}
-        className={`mb-6 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5 text-xs font-medium shadow-sm ${REDUCED_MOTION_CLASSES}`}
-      >
-        <span className="size-2 shrink-0 rounded-full bg-accent" />
-        <span className="font-semibold text-foreground">
-          Google Drive Image Optimizer
-        </span>
-        <span className="text-secondary">— Your originals stay unchanged</span>
-      </motion.div>
-
-      <motion.h1
-        {...INTRO_ENTRANCE}
-        transition={{ ...INTRO_TRANSITION, delay: 0.08 }}
-        className={`max-w-4xl text-balance text-[clamp(2.5rem,6.2vw,5rem)] font-semibold leading-[1.06] tracking-[-0.05em] ${REDUCED_MOTION_CLASSES}`}
-      >
-        Make smaller copies of your Google Drive images{" "}
-        <span className="ui-accent-ink">while keeping your originals.</span>
-      </motion.h1>
-      <motion.p
-        {...INTRO_ENTRANCE}
-        transition={{ ...INTRO_TRANSITION, delay: 0.18 }}
-        className={`mt-4 text-base leading-7 text-secondary md:text-xl ${REDUCED_MOTION_CLASSES}`}
-      >
-        Sign in, connect Drive, and choose the images you want to optimize.
-      </motion.p>
-
-      <motion.div
-        {...INTRO_ENTRANCE}
-        transition={{ ...INTRO_TRANSITION, delay: 0.28 }}
-        className={`mt-8 flex flex-col items-center gap-3 sm:flex-row ${REDUCED_MOTION_CLASSES} ${FOCUS_REVEAL_CLASSES}`}
-      >
-        <AnimatedLink href="/connect" className="group min-h-11 px-4 sm:px-5">
-          <HardDrive className="size-5" />
-          <span>Get started with Google</span>
-        </AnimatedLink>
-        <AnimatedLink
-          href="#drag-drop-zone"
-          variant="secondary"
-          className="min-h-11 px-4 sm:px-5"
-        >
-          <FileUp className="size-[18px] text-secondary" />
-          <span>Compress Local Images (Drag &amp; Drop)</span>
-        </AnimatedLink>
-      </motion.div>
-
-      <motion.ul
-        {...INTRO_ENTRANCE}
-        transition={{ ...INTRO_TRANSITION, delay: 0.36 }}
-        className={`mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-secondary ${REDUCED_MOTION_CLASSES}`}
-      >
-        {TRUST_SIGNALS.map(({ icon: Icon, label }) => (
-          <li key={label} className="flex items-center gap-1">
-            <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent/10 ui-accent-ink">
-              <Icon className="size-3.5" />
-            </span>
-            {label}
-          </li>
-        ))}
-      </motion.ul>
-    </div>
   );
 }
