@@ -9,11 +9,11 @@ type PaymentPlanCardProps = {
 
 // Presents one plan as a tall comparison card with a local selection action.
 export function PaymentPlanCard({ plan, isSelected, onSelect }: PaymentPlanCardProps) {
-  const outerStyles = plan.emphasis === "accent"
-    ? "bg-accent p-1"
+  const outerStyles = isSelected
+    ? "payment-plan-card--selected bg-accent"
     : plan.emphasis === "pearl"
-      ? "bg-[color-mix(in_srgb,var(--accent)_9%,var(--background))] p-1"
-      : "border border-border bg-background p-1";
+      ? "bg-[color-mix(in_srgb,var(--accent)_10%,var(--background))]"
+      : "bg-[color-mix(in_srgb,var(--border)_70%,var(--background))]";
 
   // Marks a plan for comparison without starting a checkout.
   function handleSelect() {
@@ -21,9 +21,9 @@ export function PaymentPlanCard({ plan, isSelected, onSelect }: PaymentPlanCardP
   }
 
   return (
-    <article className={`flex min-h-[37rem] flex-col rounded-2xl lg:min-h-[40rem] ${outerStyles}`}>
+    <article className={`payment-plan-card flex min-h-[37rem] flex-col rounded-2xl p-1 lg:min-h-[40rem] ${outerStyles}`}>
       {plan.badge && (
-        <span className={`flex h-7 items-center justify-center text-xs font-semibold ${plan.emphasis === "accent" ? "text-accent-foreground" : "text-accent"}`}>
+        <span className={`flex h-7 items-center justify-center rounded-t-lg text-xs font-semibold ${plan.emphasis === "accent" ? "bg-accent text-accent-foreground" : "bg-[color-mix(in_srgb,var(--accent)_8%,var(--background))] text-accent"}`}>
           {plan.badge}
         </span>
       )}
