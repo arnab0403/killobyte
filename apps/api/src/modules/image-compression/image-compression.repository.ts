@@ -8,8 +8,8 @@ const outputFolderName = "optimise";
 const outputFolderOwner = "killobyte";
 
 // Reads what is needed to decide whether a file can be compressed.
-async function fetchFileDetails(accessToken: string, fileId: string) {
-  const { data } = await driveClient.createDriveClient(accessToken).files.get({
+async function fetchFileDetails(refreshToken: string, fileId: string) {
+  const { data } = await driveClient.createDriveClient(refreshToken).files.get({
     fileId,
     fields: "name, mimeType, size, appProperties",
   });
@@ -18,8 +18,8 @@ async function fetchFileDetails(accessToken: string, fileId: string) {
 }
 
 // Downloads the original file into memory.
-async function downloadFile(accessToken: string, fileId: string) {
-  const { data } = await driveClient.createDriveClient(accessToken).files.get(
+async function downloadFile(refreshToken: string, fileId: string) {
+  const { data } = await driveClient.createDriveClient(refreshToken).files.get(
     { fileId, alt: "media" },
     { responseType: "arraybuffer" },
   );
@@ -28,8 +28,8 @@ async function downloadFile(accessToken: string, fileId: string) {
 }
 
 // Returns the folder for compressed copies, creating it the first time.
-async function findOrCreateOutputFolder(accessToken: string): Promise<OutputFolder> {
-  const drive = driveClient.createDriveClient(accessToken);
+async function findOrCreateOutputFolder(refreshToken: string): Promise<OutputFolder> {
+  const drive = driveClient.createDriveClient(refreshToken);
   const { data } = await drive.files.list({
     q: `name = '${outputFolderName}' and mimeType = '${folderMimeType}' and appProperties has { key='managedBy' and value='${outputFolderOwner}' } and 'root' in parents and trashed = false`,
     fields: "files(id)",
@@ -64,10 +64,10 @@ type CompressedImageUpload = {
 
 // Uploads a compressed copy, replacing the earlier copy of the same original if there is one.
 async function saveCompressedImage(
-  accessToken: string,
+  refreshToken: string,
   { folderId, sourceFileId, fileName, bytes }: CompressedImageUpload,
 ) {
-  const drive = driveClient.createDriveClient(accessToken);
+  const drive = driveClient.createDriveClient(refreshToken);
   const { data } = await drive.files.list({
     q: `'${folderId}' in parents and appProperties has { key='sourceFileId' and value='${sourceFileId}' } and trashed = false`,
     fields: "files(id)",

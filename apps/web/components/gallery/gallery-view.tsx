@@ -6,7 +6,6 @@ import { AnimatedButton } from "@/components/motion/animated-action";
 import { useStartCompressionJob } from "@/components/compression/use-start-compression-job";
 import { connectGoogleDrive } from "@/lib/api/auth";
 import {
-  DEFAULT_THUMBNAIL_SIZE_PIXELS,
   filterImages,
   isLargeImage,
   sortImages,
@@ -176,12 +175,7 @@ export function GalleryView({
           {images.length === 0 ? "No images available to compress." : "No images match your search or filter."}
         </p>
       ) : viewMode === "grid" ? (
-        <section
-          className="grid gap-5 pt-2"
-          style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${DEFAULT_THUMBNAIL_SIZE_PIXELS}px), 1fr))`,
-          }}
-        >
+        <section className="grid grid-cols-3 gap-2 pt-2 md:grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] md:gap-5">
           {visibleImages.map((image) => (
             <ImageCard
               key={image.id}

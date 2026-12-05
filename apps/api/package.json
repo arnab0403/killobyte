@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:integration": "tsx test/optimization.integration.test.ts",
     "test:auth": "tsx test/auth.token.test.ts",
+    "test:drive-credential": "tsx test/drive-credential.test.ts",
     "test:auth:integration": "tsx test/auth.integration.test.ts",
     "test:smoke": "node --env-file-if-exists=.env --import tsx test/signed-in-flow.smoke.ts",
     "build": "tsc",

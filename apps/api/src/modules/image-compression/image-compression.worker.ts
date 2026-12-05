@@ -1,6 +1,5 @@
-import util = require("node:util");
-import type { Store } from "express-session";
-import type { DriveAccess } from "../auth/auth.types";
+import driveCredentialService = require("../drive-credential/drive-credential.service");
+import type { DriveConnection } from "../drive-credential/drive-credential.types";
 import queueRepository = require("../optimization/job-queue.repository");
 import optimizationService = require("../optimization/optimization.service");
 import type { ClaimedJob } from "../optimization/optimization.types";
@@ -14,10 +13,10 @@ const idlePollMs = 1000;
 const heartbeatMs = 15_000;
 const reconnectError = { message: "Reconnect Google Drive to retry the remaining images.", needsReconnect: true };
 
-type ReadDriveAccess = (sessionId: string, userId: string) => Promise<DriveAccess | undefined>;
+type ReadDriveConnection = (userId: string) => Promise<DriveConnection | null>;
 
 // Processes the unrecorded images of a claimed job serially to bound memory use.
-async function processClaimedJob(job: ClaimedJob, readDriveAccess: ReadDriveAccess) {
+async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDriveConnection) {
   const processed = new Set(job.results.map(
     // Keeps recorded successes and failures intact when another worker resumes the job.
     (result) => result.sourceFileId,
@@ -33,17 +32,18 @@ async function processClaimedJob(job: ClaimedJob, readDriveAccess: ReadDriveAcce
   try {
     for (const image of job.images) {
       if (processed.has(image.id)) continue;
-      const access = await readDriveAccess(job.queue.sessionId, job.userId);
-      if (!access?.canUpload || access.expiresAt <= Date.now()) {
+      // Re-reads the grant before each image so a disconnect takes effect during a batch.
+      const connection = await readDriveConnection(job.userId);
+      if (!connection?.canUpload) {
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
         return;
       }
       if (!(await queueRepository.markCompressing(job, image.id))) return;
-      const { accessToken } = access;
+      const { refreshToken } = connection;
 
       // Resolves the managed Drive folder only when an image has a smaller copy to save.
       async function readOutputFolder() {
-        return (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(accessToken));
+        return (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(refreshToken));
       }
 
       // Confirms ownership before writing a new copy, in case another worker reclaimed the job.
@@ -51,7 +51,15 @@ async function processClaimedJob(job: ClaimedJob, readDriveAccess: ReadDriveAcce
         if (!(await queueRepository.renewLease(job))) throw new Error("Compression job lease expired.");
       }
 
-      const result = await compressionService.compressImage(accessToken, image.id, readOutputFolder, checkLeaseBeforeSave);
+      let result;
+      try {
+        result = await compressionService.compressImage(refreshToken, image.id, readOutputFolder, checkLeaseBeforeSave);
+      } catch (error) {
+        if (!driveRequest.isDriveAuthorizationError(error)) throw error;
+        await driveCredentialService.forgetDriveConnection(job.userId, refreshToken);
+        await queueRepository.closeJob(job, succeeded, failed, reconnectError);
+        return;
+      }
       if (!(await queueRepository.renewLease(job))) return;
       if (result.success) await optimizationService.trackSavedCopy(job.userId, job._id, result);
       if (!(await queueRepository.saveOutcome(job, result))) return;
@@ -59,19 +67,16 @@ async function processClaimedJob(job: ClaimedJob, readDriveAccess: ReadDriveAcce
       else failed += 1;
     }
     await queueRepository.closeJob(job, succeeded, failed);
-  } catch (error) {
-    if (driveRequest.readErrorStatus(error) !== 401) throw error;
-    await queueRepository.closeJob(job, succeeded, failed, reconnectError);
   } finally {
     clearInterval(heartbeat);
   }
 }
 
 // Runs one durable job without any dependency on the originating browser request.
-async function runNextJob(readDriveAccess: ReadDriveAccess) {
+async function runNextJob(readDriveConnection: ReadDriveConnection) {
   const job = await queueRepository.claimNextJob();
   if (!job) return false;
-  await processClaimedJob(job, readDriveAccess);
+  await processClaimedJob(job, readDriveConnection);
   return true;
 }
 
@@ -80,21 +85,13 @@ function reportWorkerError() {
   console.error("The compression worker could not complete its update. The job can be reclaimed after its lease expires.");
 }
 
-// Starts two independent worker slots backed by MongoDB claims.
-function startCompressionWorker(store: Store) {
-  const readSession = util.promisify(store.get.bind(store));
-
-  // Reads the same encrypted Drive credentials used by signed-in HTTP requests.
-  async function readDriveAccess(sessionId: string, userId: string) {
-    const session = await readSession(sessionId);
-    return session?.user?.id === userId ? session.driveAccess : undefined;
-  }
-
+// Starts two worker slots that use persisted job claims and per-user Drive grants.
+function startCompressionWorker() {
   // Claims another job when the slot becomes free, backing off when the queue is empty.
   async function poll() {
     let delay = idlePollMs;
     try {
-      if (await runNextJob(readDriveAccess)) delay = 0;
+      if (await runNextJob(driveCredentialService.readDriveConnection)) delay = 0;
     } catch {
       reportWorkerError();
     } finally {

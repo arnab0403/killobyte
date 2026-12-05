@@ -26,6 +26,12 @@ export function connectGoogleDrive() {
   window.location.assign(new URL("/api/auth/google/drive", window.location.origin));
 }
 
+// Removes the signed-in account's stored Google Drive grant through the auth proxy.
+export async function disconnectGoogleDrive() {
+  const response = await fetch("/api/auth/drive/disconnect", { method: "POST" });
+  if (!response.ok) throw new Error("Drive disconnect failed.");
+}
+
 // Reconnects Drive and asks the OAuth callback to return to a particular job.
 export function connectGoogleDriveForJob(jobId: string) {
   const url = new URL("/api/auth/google/drive", window.location.origin);

@@ -3,6 +3,8 @@ import crypto = require("node:crypto");
 import test = require("node:test");
 import databaseService = require("../src/modules/database/database.service");
 import authService = require("../src/modules/auth/auth.service");
+import driveCredentialRepository = require("../src/modules/drive-credential/drive-credential.repository");
+import driveCredentialService = require("../src/modules/drive-credential/drive-credential.service");
 import imageRepository = require("../src/modules/image/image.repository");
 import imageService = require("../src/modules/image/image.service");
 import compressionService = require("../src/modules/image-compression/image-compression.service");
@@ -14,8 +16,11 @@ import optimizationService = require("../src/modules/optimization/optimization.s
 import userRepository = require("../src/modules/user/user.repository");
 import type { CompressionSuccess } from "../src/modules/image-compression/image-compression.types";
 
-// Exercises job recovery, refresh-like reads, and account isolation against real MongoDB.
+// Exercises job recovery with a persisted Drive grant and no browser session.
 async function verifyQueuedCompression() {
+  await driveCredentialService.storeRefreshToken("google-one", "test", [], true);
+  const credential = await driveCredentialRepository.findCredential("google-one");
+  assert.match(credential?.encryptedRefreshToken ?? "", /^v1\./);
   const images = [{ id: "queued-1", name: "First" }, { id: "queued-2", name: "Second" }, { id: "queued-3", name: "Third" }];
   const ids = await Promise.all([
     queueRepository.enqueueJob("google-one", "session-secret-reference", images),
@@ -55,12 +60,15 @@ async function verifyQueuedCompression() {
     },
   );
   try {
-    // Supplies valid Drive permission without contacting Google in the integration test.
-    async function readDriveAccess() {
-      return { accessToken: "test", expiresAt: Date.now() + 60_000, canUpload: true };
+    // Makes sure the worker can find the account's grant without a saved session.
+    async function readDriveConnection(userId: string) {
+      assert.equal(userId, "google-one");
+      const connection = await driveCredentialService.readDriveConnection(userId);
+      assert.deepEqual(connection, { refreshToken: "test", canUpload: true });
+      return connection;
     }
 
-    assert.equal(await compressionWorker.runNextJob(readDriveAccess), true);
+    assert.equal(await compressionWorker.runNextJob(readDriveConnection), true);
     assert.equal(compressImage.mock.callCount(), 2);
     const finished = await optimizationService.readJob("google-one", jobId);
     assert.equal(finished?.status, "partial");
@@ -68,9 +76,43 @@ async function verifyQueuedCompression() {
     assert.equal(finished?.failed, 1);
     assert.equal(finished?.currentFileId, undefined);
     assert.equal(finished?.results.length, 3);
-    assert.equal(await compressionWorker.runNextJob(readDriveAccess), false);
+    assert.equal(await compressionWorker.runNextJob(readDriveConnection), false);
   } finally {
     compressImage.mock.restore();
+  }
+}
+
+// Verifies that a revoked grant stops the job and clears only the rejected credential.
+async function verifyRevokedQueuedCompression() {
+  const userId = "google-two";
+  await driveCredentialService.storeRefreshToken(userId, "replaced", [], true);
+  await driveCredentialService.storeRefreshToken(userId, "revoked", [], true);
+  await driveCredentialService.forgetDriveConnection(userId, "replaced");
+  assert.deepEqual(await driveCredentialService.readDriveConnection(userId), { refreshToken: "revoked", canUpload: true });
+
+  const jobId = await queueRepository.enqueueJob(userId, "no-browser-session", [{ id: "queued-4", name: "Fourth" }]);
+  const forgetDriveConnection = test.mock.method(driveCredentialService, "forgetDriveConnection");
+  const compressImage = test.mock.method(
+    compressionService,
+    "compressImage",
+    // Simulates Google's response when it refuses to refresh the stored grant.
+    async () => {
+      throw Object.assign(new Error("invalid_grant"), { response: { data: { error: "invalid_grant" } } });
+    },
+  );
+
+  try {
+    assert.equal(await compressionWorker.runNextJob(driveCredentialService.readDriveConnection), true);
+    const job = await optimizationService.readJob(userId, jobId);
+    assert.equal(job?.status, "failed");
+    assert.equal(job?.error?.needsReconnect, true);
+    assert.equal(forgetDriveConnection.mock.callCount(), 1);
+    assert.deepEqual(forgetDriveConnection.mock.calls[0]?.arguments, [userId, "revoked"]);
+    assert.equal(await driveCredentialService.readDriveConnection(userId), null);
+    assert.deepEqual(await driveCredentialService.readDriveConnection("google-one"), { refreshToken: "test", canUpload: true });
+  } finally {
+    compressImage.mock.restore();
+    forgetDriveConnection.mock.restore();
   }
 }
 
@@ -83,7 +125,7 @@ async function verifyGalleryFiltering() {
     imageRepository,
     "fetchImagePage",
     // Separates the original and copy so each lookup has to match on its own.
-    async (_accessToken: string, _pageSize: number, pageToken: string | undefined) => {
+    async (_refreshToken: string, _pageSize: number, pageToken: string | undefined) => {
       if (pageToken === "copies") return { files: [copy], nextPageToken: "more" };
       return { files: [source, failed], nextPageToken: "copies" };
     },
@@ -116,6 +158,7 @@ async function verifyOptimizationRecords() {
   const dbName = `killobyte_test_${crypto.randomUUID().replaceAll("-", "")}`;
   process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017";
   process.env.MONGODB_DB_NAME = dbName;
+  process.env.DRIVE_TOKEN_KEY = crypto.randomBytes(32).toString("base64");
   const { client } = await databaseService.connectDatabase();
 
   try {
@@ -152,8 +195,8 @@ async function verifyOptimizationRecords() {
     });
     await optimizationService.finishJob(revisedJobId, false);
 
-    const firstAccount = await meService.readAccount("google-one", undefined);
-    const secondAccount = await meService.readAccount("google-two", undefined);
+    const firstAccount = await meService.readAccount("google-one");
+    const secondAccount = await meService.readAccount("google-two");
     const jobs = await optimizationService.listRecentJobs("google-one");
 
     assert.deepEqual(firstAccount?.stats, { imagesOptimized: 1, totalBytesSaved: 500 });
@@ -161,14 +204,16 @@ async function verifyOptimizationRecords() {
     assert.equal(firstAccount?.currentJob?.status, "completed");
     assert.deepEqual(secondAccount?.stats, { imagesOptimized: 0, totalBytesSaved: 0 });
     assert.equal(firstAccount?.drive.status, "not-connected");
-    assert.equal(authService.describeDriveAccess({ accessToken: "test", expiresAt: 0, canUpload: true }).status, "expired");
-    assert.equal(authService.describeDriveAccess({ accessToken: "test", expiresAt: Date.now() + 60_000, canUpload: false }).status, "limited");
+    assert.equal(authService.describeDriveConnection(null).status, "not-connected");
+    assert.equal(authService.describeDriveConnection({ refreshToken: "test", canUpload: false }).status, "limited");
+    assert.equal(authService.describeDriveConnection({ refreshToken: "test", canUpload: true }).status, "connected");
     assert.equal(jobs.length, 2);
     assert.equal(jobs[0]?.status, "completed");
     assert.equal(jobs[1]?.status, "partial");
     assert.equal(jobs[1]?.results.length, 2);
     await verifyGalleryFiltering();
     await verifyQueuedCompression();
+    await verifyRevokedQueuedCompression();
   } finally {
     await client.db(dbName).dropDatabase();
     await client.close();

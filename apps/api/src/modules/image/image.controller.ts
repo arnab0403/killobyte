@@ -4,20 +4,20 @@ import type { Request, Response } from "express";
 
 // Returns one Drive page filtered by the signed-in user's successful optimizations.
 async function listImages(request: Request, response: Response) {
-  const driveAccess = driveRequest.requireDriveAccess(request, response);
-  if (!driveAccess || !request.authUser) return;
+  const connection = await driveRequest.requireDriveConnection(request, response);
+  if (!connection || !request.authUser) return;
 
   const { pageToken } = request.query;
 
   try {
     const page = await imageService.listImagePage(
       request.authUser.id,
-      driveAccess.accessToken,
+      connection.refreshToken,
       typeof pageToken === "string" && pageToken ? pageToken : undefined,
     );
     response.json(page);
   } catch (error) {
-    driveRequest.sendDriveError(request, response, error);
+    await driveRequest.sendDriveError(request, response, error, connection.refreshToken);
   }
 }
 

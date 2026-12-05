@@ -1,4 +1,7 @@
+import driveCredentialService = require("../drive-credential/drive-credential.service");
 import type { Request, Response } from "express";
+
+const unauthorizedStatus = 401;
 
 // Tells the client that the user has to grant Drive access again.
 function sendDriveNotConnected(response: Response) {
@@ -8,10 +11,8 @@ function sendDriveNotConnected(response: Response) {
   });
 }
 
-// Returns usable Drive access, or answers the request explaining why there is none.
-function requireDriveAccess(request: Pick<Request, "session" | "headers" | "authUser">, response: Response) {
-  const { driveAccess } = request.session;
-
+// Loads the signed-in user's Drive grant or explains why the request cannot proceed.
+async function requireDriveConnection(request: Pick<Request, "headers" | "authUser">, response: Response) {
   if (!request.authUser) {
     // Separates a browser that sent no cookie from a cookie whose session no longer exists.
     const hasSessionCookie = request.headers.cookie?.includes("killobyte_session=");
@@ -24,41 +25,55 @@ function requireDriveAccess(request: Pick<Request, "session" | "headers" | "auth
     return null;
   }
 
-  if (!driveAccess || driveAccess.expiresAt <= Date.now()) {
-    console.warn(
-      driveAccess
-        ? "Drive request refused: the Drive access token expired."
-        : "Drive request refused: signed in, but Drive permission was not granted.",
-    );
-    sendDriveNotConnected(response);
+  try {
+    const connection = await driveCredentialService.readDriveConnection(request.authUser.id);
+    if (!connection) {
+      console.warn("Drive request refused: signed in, but Drive is not connected.");
+      sendDriveNotConnected(response);
+    }
+    return connection;
+  } catch {
+    response.status(503).json({ error: "AccountUnavailable", message: "Your account could not be loaded." });
     return null;
   }
-
-  return driveAccess;
 }
 
 // Reads the HTTP status Google attached to a failed request.
 function readErrorStatus(error: unknown) {
-  return typeof error === "object" && error !== null && "status" in error ? error.status : undefined;
+  if (typeof error !== "object" || error === null) return undefined;
+  const { status, response } = error as { status?: unknown; response?: { status?: unknown } };
+  if (typeof status === "number") return status;
+  return typeof response?.status === "number" ? response.status : undefined;
 }
 
-// Answers a failed Google request without exposing its details to the client.
-function sendDriveError(request: Request, response: Response, error: unknown) {
-  // Logs only the status and message because the full Google error includes the access token.
-  const reason = error instanceof Error ? error.message : "Unknown error";
-  console.error(`Drive request failed (Google status ${readErrorStatus(error) ?? "none"}): ${reason}`);
+// Separates a rejected Google grant from temporary and per-file failures.
+function isDriveAuthorizationError(error: unknown) {
+  if (readErrorStatus(error) === unauthorizedStatus) return true;
+  if (typeof error !== "object" || error === null) return false;
+  const { response } = error as { response?: { data?: { error?: unknown } } };
+  return response?.data?.error === "invalid_grant"
+    || (error instanceof Error && error.message.includes("invalid_grant"));
+}
 
-  // Google rejects the token after, for example, the user revokes access.
-  if (readErrorStatus(error) === 401) {
-    delete request.session.driveAccess;
+// Clears a rejected grant and answers without exposing any Google request details.
+async function sendDriveError(request: Request, response: Response, error: unknown, refreshToken: string) {
+  if (isDriveAuthorizationError(error)) {
+    if (request.authUser) {
+      try {
+        await driveCredentialService.forgetDriveConnection(request.authUser.id, refreshToken);
+      } catch {
+        console.warn("The rejected Drive credential could not be cleared.");
+      }
+    }
     sendDriveNotConnected(response);
     return;
   }
 
+  console.error(`Drive request failed (Google status ${readErrorStatus(error) ?? "none"}).`);
   response.status(502).json({
     error: "DriveRequestFailed",
     message: "The Google Drive request could not be completed.",
   });
 }
 
-export = { requireDriveAccess, readErrorStatus, sendDriveError };
+export = { requireDriveConnection, readErrorStatus, isDriveAuthorizationError, sendDriveError };
