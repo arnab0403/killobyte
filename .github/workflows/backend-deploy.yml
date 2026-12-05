@@ -1,6 +1,13 @@
 name: Deploy backend to Ubuntu
 
 on:
+  workflow_run:
+    workflows:
+      - Backend CI
+    types:
+      - completed
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       architecture:
@@ -17,22 +24,32 @@ permissions:
 
 jobs:
   backend-checks:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/backend-ci.yml
 
   deploy:
     name: Package and deploy the tested backend
     needs: backend-checks
-    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # Push-triggered deploys reuse the completed CI result. Manual deploys run their own checks.
+    if: >-
+      ${{ always() && !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && needs.backend-checks.result == 'success') ||
+        (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.conclusion == 'success')
+      ) }}
+    runs-on: ${{ (inputs.architecture || vars.DEPLOY_ARCHITECTURE) == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     environment: production
     concurrency:
       group: killobyte-backend-production
-      cancel-in-progress: false
+      queue: max
     env:
-      RELEASE_SHA: ${{ github.sha }}
+      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-      TARGET_PLATFORM: linux/${{ inputs.architecture }}
+      TARGET_PLATFORM: linux/${{ inputs.architecture || vars.DEPLOY_ARCHITECTURE || 'amd64' }}
     services:
       mongodb:
         image: mongo:8.0
@@ -50,6 +67,7 @@ jobs:
       - name: Check out the tested revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
 
       - name: Check the deployment destination
@@ -57,6 +75,10 @@ jobs:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
         run: |
+          if [[ "$TARGET_PLATFORM" != linux/amd64 && "$TARGET_PLATFORM" != linux/arm64 ]]; then
+            echo "Set DEPLOY_ARCHITECTURE to amd64 or arm64." >&2
+            exit 1
+          fi
           if [[ -z "$DEPLOY_HOST" || "$DEPLOY_HOST_FINGERPRINT" != SHA256:?* ]]; then
             echo "Configure DEPLOY_HOST and DEPLOY_HOST_FINGERPRINT before deploying." >&2
             exit 1
@@ -97,7 +119,21 @@ jobs:
           docker image save "killobyte-api:$RELEASE_SHA" | gzip > "killobyte-api-$RELEASE_SHA.tar.gz"
           sha256sum "killobyte-api-$RELEASE_SHA.tar.gz" > "killobyte-api-$RELEASE_SHA.tar.gz.sha256"
 
+      - name: Check that this release is still the head of main
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$main_sha" == "$RELEASE_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::A newer change is on main. Skipping deployment of $RELEASE_SHA."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload image and checksum to Ubuntu
+        if: steps.release.outputs.current == 'true'
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ vars.DEPLOY_HOST }}
@@ -110,6 +146,7 @@ jobs:
           strip_components: 1
 
       - name: Activate the release over SSH
+        if: steps.release.outputs.current == 'true'
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           FRONTEND_HEALTH_URL: ${{ vars.DEPLOY_WEB_HEALTH_URL }}
