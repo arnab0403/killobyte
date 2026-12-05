@@ -6,6 +6,7 @@ import createAuthRouter = require("./modules/auth/auth.routes");
 import authSession = require("./modules/auth/auth.session");
 import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
+import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
@@ -14,10 +15,16 @@ import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
 import createOptimizationRouter = require("./modules/optimization/optimization.routes");
 
-// Opens MongoDB before requests can create sessions or update user records.
+// Prepares persistence and validates the Drive encryption key before serving requests.
 async function startServer() {
   const { client, dbName } = await databaseService.connectDatabase();
-  await optimizationRepository.ensureIndexes();
+  try {
+    await optimizationRepository.ensureIndexes();
+    driveCredentialEncryption.assertEncryptionKeyConfigured();
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
   const sessionStore = authSession.createSessionStore(client, dbName);
 
   const app = express();
@@ -56,13 +63,13 @@ async function startServer() {
   // Starts listening only after the database and its indexes are ready.
   app.listen(port, (error) => {
     if (error) throw error;
-    compressionWorker.startCompressionWorker(sessionStore);
+    compressionWorker.startCompressionWorker();
     console.log(`API listening on http://localhost:${port}`);
   });
 }
 
-// Fails startup visibly if database or session configuration is unavailable.
+// Reports startup failures without printing the full error object.
 void startServer().catch((error: unknown) => {
-  console.error("API startup failed:", error);
+  console.error("API startup failed:", error instanceof Error ? error.message : "Unknown error");
   process.exitCode = 1;
 });

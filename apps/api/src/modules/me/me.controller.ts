@@ -10,7 +10,7 @@ async function getAccount(request: Request, response: Response) {
   }
 
   try {
-    const account = await meService.readAccount(userId, request.session.driveAccess);
+    const account = await meService.readAccount(userId);
     if (!account) {
       response.status(404).json({ error: "UserNotFound", message: "Sign in again to restore your account." });
       return;

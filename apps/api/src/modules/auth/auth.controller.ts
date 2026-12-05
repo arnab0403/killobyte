@@ -1,9 +1,10 @@
 import util = require("node:util");
 import authService = require("./auth.service");
 import authToken = require("./auth.token");
+import driveCredentialService = require("../drive-credential/drive-credential.service");
 import type { CookieOptions, Request, Response } from "express";
 import type { Session } from "express-session";
-import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
+import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
 
 type AuthControllerOptions = {
   webOrigin: string;
@@ -16,7 +17,6 @@ declare module "express-session" {
   interface SessionData {
     googleSignIn?: GoogleSignInAttempt;
     user?: Pick<AuthUser, "id">;
-    driveAccess?: DriveAccess;
   }
 }
 
@@ -37,10 +37,10 @@ function createAuthController({
   const galleryUrl = new URL("/gallery", webOrigin).href;
 
   // Stores the pending sign-in before the browser leaves for Google.
-  async function redirectToGoogle(request: Request, response: Response, includeDriveAccess: boolean) {
+  async function redirectToGoogle(request: Request, response: Response, includeDrive: boolean) {
     try {
-      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDriveAccess);
-      if (includeDriveAccess && request.authUser) {
+      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDrive);
+      if (includeDrive && request.authUser) {
         attempt.expectedUserId = request.authUser.id;
         const { jobId } = request.query;
         if (typeof jobId === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(jobId)) {
@@ -88,11 +88,10 @@ function createAuthController({
         return;
       }
 
-      const { user, driveAccess } = await authService.completeGoogleSignIn(redirectUri, code, attempt);
+      const { user, driveConnected } = await authService.completeGoogleSignIn(redirectUri, code, attempt);
       // Give the signed-in browser a new session ID so the pre-login cookie cannot act as the user.
       await util.promisify(request.session.regenerate.bind(request.session))();
       request.session.user = { id: user.id };
-      if (driveAccess) request.session.driveAccess = driveAccess;
       await saveSession(request.session);
       response.cookie(authToken.authCookieName, authToken.issueUserToken(user.id, request.sessionID), {
         ...sessionCookieOptions,
@@ -102,7 +101,7 @@ function createAuthController({
       const driveDestination = attempt.returnJobId
         ? new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href
         : galleryUrl;
-      response.redirect(driveAccess ? driveDestination : dashboardUrl);
+      response.redirect(driveConnected ? driveDestination : dashboardUrl);
     } catch (callbackError) {
       if (attempt.expectedUserId) {
         const reason = callbackError instanceof Error && callbackError.message === "DriveAccountMismatch"
@@ -115,13 +114,33 @@ function createAuthController({
     }
   }
 
-  // Returns the account associated with this browser's session cookie.
-  function getSession(request: Request, response: Response) {
+  // Returns the signed-in account and its current stored Drive permission.
+  async function getSession(request: Request, response: Response) {
     const user = request.authUser ?? null;
-    response.json({
-      user,
-      drive: authService.describeDriveAccess(user ? request.session.driveAccess : undefined),
-    });
+    try {
+      const connection = user ? await driveCredentialService.readDriveConnection(user.id) : null;
+      response.json({ user, drive: authService.describeDriveConnection(connection) });
+    } catch {
+      response.status(503).json({ error: "AccountUnavailable", message: "Your account could not be loaded." });
+    }
+  }
+
+  // Gives the signed-in account a same-origin action to remove its Drive permission.
+  async function disconnectDrive(request: Request, response: Response) {
+    if (request.get("origin") !== webOrigin) {
+      response.sendStatus(403);
+      return;
+    }
+    if (!request.authUser) {
+      response.status(401).json({ error: "NotSignedIn", message: "Sign in to continue." });
+      return;
+    }
+    try {
+      await authService.disconnectDrive(request.authUser.id);
+      response.sendStatus(204);
+    } catch {
+      response.status(503).json({ error: "DriveDisconnectFailed", message: "Google Drive could not be disconnected. Try again." });
+    }
   }
 
   // Accepts sign-out from Killobyte and removes both the server session and browser cookie.
@@ -136,7 +155,7 @@ function createAuthController({
     response.clearCookie(authToken.authCookieName, sessionCookieOptions).sendStatus(204);
   }
 
-  return { startGoogleSignIn, startDriveConnect, finishGoogleSignIn, getSession, signOut };
+  return { startGoogleSignIn, startDriveConnect, finishGoogleSignIn, getSession, disconnectDrive, signOut };
 }
 
 export = createAuthController;

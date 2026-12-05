@@ -5,6 +5,7 @@ import { buildDriveBackendUrl } from "@/lib/api/drive-backend";
 // Paths that send the browser to or from Google, so failures must redirect instead of returning JSON.
 const redirectPaths = new Set(["google", "google/drive", "google/callback"]);
 const signInPaths = new Set([...redirectPaths, "session"]);
+const postPaths = new Set(["logout", "drive/disconnect"]);
 
 // Keeps login on the web origin while forwarding only the session cookie to Express.
 async function proxySignIn(request: NextRequest, path: string) {
@@ -59,9 +60,10 @@ export async function GET(request: NextRequest, context: RouteContext<"/api/auth
   return proxySignIn(request, endpoint);
 }
 
-// Sends browser sign-out requests to the Express session that owns them.
+// Forwards only the signed-in browser's sign-out and Drive disconnect actions.
 export async function POST(request: NextRequest, context: RouteContext<"/api/auth/[...path]">) {
   const { path } = await context.params;
-  if (path.join("/") !== "logout") return new Response(null, { status: 404 });
-  return proxySignIn(request, "logout");
+  const endpoint = path.join("/");
+  if (!postPaths.has(endpoint)) return new Response(null, { status: 404 });
+  return proxySignIn(request, endpoint);
 }

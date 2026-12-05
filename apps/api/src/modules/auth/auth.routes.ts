@@ -19,6 +19,7 @@ function createAuthRouter() {
   router.get("/google/drive", authController.startDriveConnect);
   router.get("/google/callback", authController.finishGoogleSignIn);
   router.get("/session", authController.getSession);
+  router.post("/drive/disconnect", authController.disconnectDrive);
   router.post("/logout", authController.signOut);
 
   return router;

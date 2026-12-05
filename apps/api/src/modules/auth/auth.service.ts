@@ -1,7 +1,10 @@
 import crypto = require("node:crypto");
 import authRepository = require("./auth.repository");
+import driveCredentialService = require("../drive-credential/drive-credential.service");
+import driveClient = require("../shared/drive-client");
 import userRepository = require("../user/user.repository");
-import type { AuthUser, DriveAccess, GoogleSignInAttempt } from "./auth.types";
+import type { DriveConnection } from "../drive-credential/drive-credential.types";
+import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
 
 const googleIdentityScopes = ["openid", "email", "profile"];
 // Allows reading files so their thumbnails can be shown and their contents compressed.
@@ -11,17 +14,18 @@ const driveFileScope = "https://www.googleapis.com/auth/drive.file";
 const signInAttemptLifetimeMs = 10 * 60_000;
 
 // Prepares a Google login with the requested scopes and values unique to this sign-in attempt.
-async function beginGoogleSignIn(redirectUri: string, includeDriveAccess: boolean) {
+async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean) {
   // State matches the callback to this browser. Nonce matches the ID token to this attempt.
   const state = crypto.randomBytes(32).toString("hex");
   const nonce = crypto.randomBytes(32).toString("hex");
   const { url, codeVerifier } = await authRepository.createGoogleAuthorization({
     redirectUri,
-    scopes: includeDriveAccess
+    scopes: includeDrive
       ? [...googleIdentityScopes, driveReadScope, driveFileScope]
       : googleIdentityScopes,
     state,
     nonce,
+    offlineAccess: includeDrive,
   });
 
   // PKCE uses the saved verifier during the code exchange to prove this app started the request.
@@ -39,21 +43,21 @@ function matchesSignInAttempt(
   );
 }
 
-// Keeps the access token only when the user actually granted permission to read Drive.
-function readDriveAccess(tokens: {
+// Accepts a long-lived grant only when Google returned permission to read Drive.
+function readDriveGrant(tokens: {
   scope?: string | undefined;
-  access_token?: string | null | undefined;
-  expiry_date?: number | null | undefined;
-}): DriveAccess | null {
-  const grantedScopes = tokens.scope?.split(" ") ?? [];
-  if (!grantedScopes.includes(driveReadScope) || !tokens.access_token || !tokens.expiry_date) {
+  refresh_token?: string | null | undefined;
+}): (DriveConnection & { scopes: string[] }) | null {
+  const scopes = tokens.scope?.trim().split(/\s+/) ?? [];
+  const refreshToken = tokens.refresh_token;
+  if (!scopes.includes(driveReadScope) || !refreshToken?.trim()) {
     return null;
   }
 
   return {
-    accessToken: tokens.access_token,
-    expiresAt: tokens.expiry_date,
-    canUpload: grantedScopes.includes(driveFileScope),
+    refreshToken,
+    canUpload: scopes.includes(driveFileScope),
+    scopes,
   };
 }
 
@@ -84,15 +88,32 @@ async function completeGoogleSignIn(
     name: profile.name,
     avatarUrl: profile.avatarUrl,
   };
-  return { user, driveAccess: readDriveAccess(tokens) };
+  const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens) : null;
+  if (attempt.expectedUserId && !driveGrant) throw new Error("DriveGrantMissing");
+  if (driveGrant) {
+    await driveCredentialService.storeRefreshToken(user.id, driveGrant.refreshToken, driveGrant.scopes, driveGrant.canUpload);
+  }
+  return { user, driveConnected: Boolean(driveGrant) };
 }
 
-// Describes the current permission without returning the access token to the browser.
-function describeDriveAccess(driveAccess: DriveAccess | undefined) {
-  if (!driveAccess) return { connected: false, status: "not-connected" as const };
-  if (driveAccess.expiresAt <= Date.now()) return { connected: false, status: "expired" as const };
-  if (!driveAccess.canUpload) return { connected: false, status: "limited" as const };
+// Exposes the user's Drive permissions without sending credentials to the browser.
+function describeDriveConnection(connection: DriveConnection | null) {
+  if (!connection) return { connected: false, status: "not-connected" as const };
+  if (!connection.canUpload) return { connected: false, status: "limited" as const };
   return { connected: true, status: "connected" as const };
 }
 
-export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveAccess };
+// Revokes the Google grant and clears the stored credential for an explicit disconnect.
+async function disconnectDrive(userId: string) {
+  const connection = await driveCredentialService.readDriveConnection(userId);
+  if (!connection) return;
+
+  try {
+    await driveClient.revokeRefreshToken(connection.refreshToken);
+  } catch {
+    console.warn("Google did not confirm the Drive revocation.");
+  }
+  await driveCredentialService.forgetDriveConnection(userId, connection.refreshToken);
+}
+
+export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveConnection, disconnectDrive };

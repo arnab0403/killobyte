@@ -48,11 +48,11 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
       return;
     }
 
-    const driveAccess = driveRequest.requireDriveAccess(request, response);
+    const connection = await driveRequest.requireDriveConnection(request, response);
     const userId = request.authUser?.id;
-    if (!driveAccess || !userId) return;
+    if (!connection || !userId) return;
 
-    if (!driveAccess.canUpload) {
+    if (!connection.canUpload) {
       response.status(403).json({
         error: "DriveUploadNotAllowed",
         message: "Reconnect Google Drive and allow Killobyte to save files.",
@@ -76,14 +76,14 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
 
     busyUserIds.add(userId);
     try {
-      response.json(await compressionService.compressImages(driveAccess.accessToken, imageIds, userId));
+      response.json(await compressionService.compressImages(connection.refreshToken, imageIds, userId));
     } catch (error) {
-      if (driveRequest.readErrorStatus(error) === 401) {
-        driveRequest.sendDriveError(request, response, error);
+      if (driveRequest.isDriveAuthorizationError(error)) {
+        await driveRequest.sendDriveError(request, response, error, connection.refreshToken);
       } else if (error instanceof mongodb.MongoServerError && error.code === 11000) {
         response.status(409).json({ error: "CompressionRunning", message: "A compression job is already running." });
       } else {
-        console.error("Optimization request failed:", error instanceof Error ? error.message : "Unknown error");
+        console.error("The optimization request could not be completed.");
         response.status(503).json({ error: "OptimizationUnavailable", message: "The job could not be completed. You can retry safely." });
       }
     } finally {
@@ -97,10 +97,10 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
       response.sendStatus(403);
       return;
     }
-    const driveAccess = driveRequest.requireDriveAccess(request, response);
+    const connection = await driveRequest.requireDriveConnection(request, response);
     const userId = request.authUser?.id;
-    if (!driveAccess || !userId) return;
-    if (!driveAccess.canUpload) {
+    if (!connection || !userId) return;
+    if (!connection.canUpload) {
       response.status(403).json({ error: "DriveUploadNotAllowed", message: "Reconnect Google Drive and allow Killobyte to save files." });
       return;
     }

@@ -1,30 +1,17 @@
-import fs = require("node:fs/promises");
-import process = require("node:process");
 import googleapis = require("googleapis");
-
-type GoogleCredentialFile = {
-  web?: { client_id?: string; client_secret?: string };
-};
+import googleOAuthConfig = require("../shared/google-oauth-config");
 
 type GoogleAuthorizationOptions = {
   redirectUri: string;
   scopes: string[];
   state: string;
   nonce: string;
+  offlineAccess: boolean;
 };
 
-// Reads the server-only Web OAuth credentials when a sign-in needs them.
-async function createGoogleClient(redirectUri: string) {
-  const credentialsPath = process.env.GOOGLE_CREDENTIALS_FILE || "credential.json";
-  const credentials = JSON.parse(
-    await fs.readFile(credentialsPath, "utf8"),
-  ) as GoogleCredentialFile | null;
-  const { client_id: clientId, client_secret: clientSecret } = credentials?.web ?? {};
-
-  if (!clientId || typeof clientId !== "string" || !clientSecret || typeof clientSecret !== "string") {
-    throw new Error("Google Web OAuth credentials are missing.");
-  }
-
+// Binds the configured Google Web OAuth client to the sign-in callback URL.
+function createGoogleClient(redirectUri: string) {
+  const { clientId, clientSecret } = googleOAuthConfig.readGoogleOAuthConfig();
   return {
     client: new googleapis.google.auth.OAuth2(clientId, clientSecret, redirectUri),
     clientId,
@@ -37,8 +24,9 @@ async function createGoogleAuthorization({
   scopes,
   state,
   nonce,
+  offlineAccess,
 }: GoogleAuthorizationOptions) {
-  const { client } = await createGoogleClient(redirectUri);
+  const { client } = createGoogleClient(redirectUri);
   const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
 
   if (!codeChallenge) throw new Error("The Google sign-in challenge could not be generated.");
@@ -46,7 +34,10 @@ async function createGoogleAuthorization({
   const url = new URL(client.generateAuthUrl({
     scope: scopes,
     state,
-    prompt: "select_account",
+    // Requests a fresh grant only when the user explicitly connects Drive.
+    ...(offlineAccess
+      ? { access_type: "offline", prompt: "consent select_account", include_granted_scopes: true }
+      : { prompt: "select_account" }),
   }));
   url.searchParams.set("nonce", nonce);
   url.searchParams.set("code_challenge", codeChallenge);
@@ -57,7 +48,7 @@ async function createGoogleAuthorization({
 
 // Exchanges the code and uses Google's SDK to verify the ID token for our OAuth client.
 async function exchangeGoogleCode(redirectUri: string, code: string, codeVerifier: string) {
-  const { client, clientId } = await createGoogleClient(redirectUri);
+  const { client, clientId } = createGoogleClient(redirectUri);
   const { tokens } = await client.getToken({ code, codeVerifier });
   if (!tokens.id_token) throw new Error("Google did not return an ID token.");
 

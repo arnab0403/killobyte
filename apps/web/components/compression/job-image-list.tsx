@@ -57,7 +57,7 @@ export function JobImageList({ rows }: { rows: JobImageRow[] }) {
   );
 }
 
-// Keeps file details, status, and the link to the compressed Drive copy together.
+// Gives the filename its own line on mobile and keeps the result details together below it.
 function ImageResultRow({ row }: { row: JobImageRow }) {
   const { result, status } = row;
   const copyLink = result?.success
@@ -65,11 +65,11 @@ function ImageResultRow({ row }: { row: JobImageRow }) {
     : null;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3 text-sm">
-      <div className="min-w-0 flex-1">
-        <p className="break-words font-medium text-foreground">{row.name}</p>
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-2 border-t py-3 text-sm md:gap-x-4">
+      <div className="contents md:block md:min-w-0 md:flex-1">
+        <p className="w-full wrap-anywhere font-medium text-foreground">{row.name}</p>
         {result && (
-          <p className="text-xs">
+          <p className="min-w-0 grow basis-24 text-xs">
             {result.success
               ? `${formatBytes(result.originalBytes)} → ${formatBytes(result.optimizedBytes)} · ${result.savingPercent}% smaller`
               : result.error}
@@ -78,8 +78,8 @@ function ImageResultRow({ row }: { row: JobImageRow }) {
       </div>
       <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>{status}</span>
       {copyLink && (
-        <a href={copyLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold ui-accent-ink">
-          Open copy in Drive <ExternalLink aria-hidden="true" className="size-3.5" />
+        <a href={copyLink} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold ui-accent-ink">
+          Open copy in Drive <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
         </a>
       )}
     </li>

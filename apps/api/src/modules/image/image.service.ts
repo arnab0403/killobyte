@@ -12,8 +12,8 @@ function resizeThumbnailLink(thumbnailLink: string) {
 }
 
 // Removes tracked originals and copies while preserving Drive's pagination cursor.
-async function listImagePage(userId: string, accessToken: string, pageToken: string | undefined): Promise<DriveImagePage> {
-  const { files, nextPageToken } = await imageRepository.fetchImagePage(accessToken, imagesPerPage, pageToken);
+async function listImagePage(userId: string, refreshToken: string, pageToken: string | undefined): Promise<DriveImagePage> {
+  const { files, nextPageToken } = await imageRepository.fetchImagePage(refreshToken, imagesPerPage, pageToken);
   const images: DriveImage[] = [];
 
   for (const { id, name, mimeType, size, thumbnailLink } of files) {

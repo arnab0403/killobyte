@@ -7,7 +7,7 @@ import type { CompressionJob, CompressionResult, OutputFolder } from "./image-co
 
 // Compresses one image and saves the copy, reporting expected problems as a failed result.
 async function compressImage(
-  accessToken: string,
+  refreshToken: string,
   sourceFileId: string,
   readOutputFolder: () => Promise<OutputFolder>,
   beforeSave?: () => Promise<void>,
@@ -17,7 +17,7 @@ async function compressImage(
   const fail = (error: string): CompressionResult => ({ success: false, sourceFileId, name, error });
 
   try {
-    const file = await compressionRepository.fetchFileDetails(accessToken, sourceFileId);
+    const file = await compressionRepository.fetchFileDetails(refreshToken, sourceFileId);
     name = file.name || sourceFileId;
 
     if (file.appProperties?.sourceFileId) return fail("This file is already a compressed copy.");
@@ -26,13 +26,13 @@ async function compressImage(
     }
     if (Number(file.size ?? 0) > compressionRules.maxOriginalBytes) return fail("This image is larger than 50 MB.");
 
-    const original = await compressionRepository.downloadFile(accessToken, sourceFileId);
+    const original = await compressionRepository.downloadFile(refreshToken, sourceFileId);
     const compressed = await compressionProcessor.compressToJpeg(original);
     if (compressed.length >= original.length) return fail("A compressed copy would not be smaller.");
 
     const folder = await readOutputFolder();
     await beforeSave?.();
-    const saved = await compressionRepository.saveCompressedImage(accessToken, {
+    const saved = await compressionRepository.saveCompressedImage(refreshToken, {
       folderId: folder.id,
       sourceFileId,
       // Swaps the old extension, because the copy is always a JPEG.
@@ -53,26 +53,26 @@ async function compressImage(
     };
   } catch (error) {
     // A rejected token affects every image, so the whole job stops.
-    if (driveRequest.readErrorStatus(error) === 401) throw error;
+    if (driveRequest.isDriveAuthorizationError(error)) throw error;
 
-    console.error(`Compression failed for ${sourceFileId}:`, error instanceof Error ? error.message : "Unknown error");
+    console.error(`Compression failed for ${sourceFileId} (Google status ${driveRequest.readErrorStatus(error) ?? "none"}).`);
     return fail("This image could not be compressed.");
   }
 }
 
 // Compresses the chosen images one at a time and summarizes what happened to each.
-async function compressImages(accessToken: string, fileIds: string[], userId: string): Promise<CompressionJob> {
+async function compressImages(refreshToken: string, fileIds: string[], userId: string): Promise<CompressionJob> {
   const jobId = await optimizationService.startJob(userId, fileIds.length);
   let outputFolder: OutputFolder | undefined;
   // Creates the folder only once there is something to put in it.
   const readOutputFolder = async () =>
-    (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(accessToken));
+    (outputFolder ??= await compressionRepository.findOrCreateOutputFolder(refreshToken));
 
   const results: CompressionResult[] = [];
   let interrupted = true;
   try {
     for (const fileId of fileIds) {
-      const result = await compressImage(accessToken, fileId, readOutputFolder);
+      const result = await compressImage(refreshToken, fileId, readOutputFolder);
       await optimizationService.recordResult(userId, jobId, result);
       results.push(result);
     }
