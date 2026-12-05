@@ -51,6 +51,12 @@ jobs:
       - name: Test authentication tokens
         run: npm run test:auth --workspace @killobyte/api
 
+      - name: Test Drive credentials and image pagination
+        shell: bash
+        run: |
+          npm run test:drive-credential --workspace @killobyte/api
+          npm run test:image-pagination --workspace @killobyte/api
+
       - name: Run MongoDB integration tests
         env:
           TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongodb.ports['27017'] }}

@@ -1,0 +1,123 @@
+name: Deploy backend to Ubuntu
+
+on:
+  workflow_dispatch:
+    inputs:
+      architecture:
+        description: Ubuntu server CPU architecture
+        type: choice
+        options:
+          - amd64
+          - arm64
+        default: amd64
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/backend-ci.yml
+
+  deploy:
+    name: Package and deploy the tested backend
+    needs: backend-checks
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: killobyte-backend-production
+      cancel-in-progress: false
+    env:
+      RELEASE_SHA: ${{ github.sha }}
+      RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      TARGET_PLATFORM: linux/${{ inputs.architecture }}
+    services:
+      mongodb:
+        image: mongo:8.0
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check the deployment destination
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+        run: |
+          if [[ -z "$DEPLOY_HOST" || "$DEPLOY_HOST_FINGERPRINT" != SHA256:?* ]]; then
+            echo "Configure DEPLOY_HOST and DEPLOY_HOST_FINGERPRINT before deploying." >&2
+            exit 1
+          fi
+
+      - name: Build the backend image
+        run: |
+          docker build --pull --platform "$TARGET_PLATFORM" \
+            --label "org.opencontainers.image.revision=$RELEASE_SHA" \
+            --tag "killobyte-api:$RELEASE_SHA" --file apps/api/Dockerfile .
+
+      - name: Smoke-test the image with disposable MongoDB
+        env:
+          SMOKE_NETWORK: ${{ job.services.mongodb.network }}
+        run: |
+          docker run --detach --name killobyte-api-smoke --network "$SMOKE_NETWORK" \
+            --publish 127.0.0.1::5001 \
+            --env MONGODB_URI=mongodb://mongodb:27017 \
+            --env MONGODB_DB_NAME=killobyte_image_smoke \
+            --env "SESSION_SECRET=$(openssl rand -hex 32)" \
+            --env "DRIVE_TOKEN_KEY=$(openssl rand -base64 32)" \
+            "killobyte-api:$RELEASE_SHA"
+          trap 'docker rm -f killobyte-api-smoke >/dev/null' EXIT
+          address=$(docker port killobyte-api-smoke 5001/tcp)
+          for attempt in {1..30}; do
+            if [[ "$(curl --fail --silent --max-time 2 "http://$address/api/health")" == '{"status":"ok"}' ]]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs killobyte-api-smoke
+          exit 1
+
+      - name: Package the verified image
+        run: |
+          mkdir release
+          cd release
+          docker image save "killobyte-api:$RELEASE_SHA" | gzip > "killobyte-api-$RELEASE_SHA.tar.gz"
+          sha256sum "killobyte-api-$RELEASE_SHA.tar.gz" > "killobyte-api-$RELEASE_SHA.tar.gz.sha256"
+
+      - name: Upload image and checksum to Ubuntu
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+          port: ${{ vars.DEPLOY_PORT || '22' }}
+          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          source: release/killobyte-api-${{ env.RELEASE_SHA }}.tar.gz,release/killobyte-api-${{ env.RELEASE_SHA }}.tar.gz.sha256
+          target: killobyte-releases/${{ env.RELEASE_ID }}
+          strip_components: 1
+
+      - name: Activate the release over SSH
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          FRONTEND_HEALTH_URL: ${{ vars.DEPLOY_WEB_HEALTH_URL }}
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+          port: ${{ vars.DEPLOY_PORT || '22' }}
+          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          envs: RELEASE_SHA,RELEASE_ID,FRONTEND_HEALTH_URL
+          script_path: apps/api/deploy/activate-release.sh

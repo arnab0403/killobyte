@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!apps/
+!apps/api/
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/src/
+!apps/api/src/**
+**/.env*
+**/credential.json
+**/token.json
+**/*.pem
