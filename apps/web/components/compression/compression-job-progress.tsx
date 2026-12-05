@@ -6,6 +6,7 @@ import { ProgressFill } from "@/components/motion/progress-fill";
 import { connectGoogleDriveForJob } from "@/lib/api/auth";
 import { isActiveCompressionJob, type CompressionJobStatus } from "@/lib/api/compression-jobs";
 import { formatBytes } from "@/lib/format-bytes";
+import { CompressionJobSkeleton } from "./compression-job-skeleton";
 import { JobImageList, readJobImageRows } from "./job-image-list";
 import { useCompressionJob } from "./use-compression-job";
 import { useStartCompressionJob } from "./use-start-compression-job";
@@ -24,10 +25,12 @@ export function CompressionJobProgress({ jobId }: { jobId: string }) {
   const { startJob, isStarting, error } = useStartCompressionJob();
 
   if (!job) {
+    if (!message) return <CompressionJobSkeleton />;
+
     return (
       <div className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Compression progress</h1>
-        <p role="status" className="text-sm">{message ?? "Loading compression progress…"}</p>
+        <p role="status" className="text-sm">{message}</p>
         <Link href="/activity" className="w-fit text-sm font-semibold ui-accent-ink">View activity</Link>
       </div>
     );

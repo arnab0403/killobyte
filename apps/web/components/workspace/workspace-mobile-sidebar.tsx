@@ -32,7 +32,7 @@ export function WorkspaceMobileSidebar({ user }: { user: CurrentSession["user"] 
 
   return (
     <SidebarProvider open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarTrigger type="button" aria-label="Open navigation menu" className="ui-action-icon shrink-0 md:hidden">
+      <SidebarTrigger type="button" aria-label="Open navigation menu" className="ui-action-icon -ml-2.5 shrink-0 md:hidden">
         <Menu aria-hidden="true" className="size-5" />
       </SidebarTrigger>
       <Sidebar heading={<><BrandMark /> Workspace</>}>
