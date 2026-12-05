@@ -5,7 +5,7 @@ type DriveImagePageResult =
   | { status: "needs-connection" }
   | { status: "error"; message: string };
 
-// Follows empty Drive pages until there are images to show or the list ends.
+// Follows pages until there are images to show or the list ends. The API usually fills each page with 50 images, but can return fewer when it hits its scan limit on a heavily optimized Drive.
 export async function requestDriveImages(pageToken: string | null, signal: AbortSignal): Promise<DriveImagePageResult> {
   const requestedTokens = new Set<string | null>();
   let nextToken = pageToken;

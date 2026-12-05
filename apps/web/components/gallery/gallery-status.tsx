@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
-import { AlertCircle, HardDrive, LoaderCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, HardDrive, RefreshCw } from "lucide-react";
 import { AnimatedButton } from "@/components/motion/animated-action";
+import { Shimmer } from "@/components/ui/shimmer";
 import { connectGoogleDrive } from "@/lib/api/auth";
+import { GalleryImageGrid } from "./gallery-image-grid";
+
+const imagePlaceholders = ["first", "second", "third", "fourth", "fifth", "sixth"];
 
 type StatusPanelProps = {
   icon: ReactNode;
@@ -26,15 +30,23 @@ function StatusPanel({ icon, title, description, children }: StatusPanelProps) {
   );
 }
 
-// Tells the user the Drive images are still on their way.
+// Shows the thumbnail layout while the first Drive page is on its way.
 export function GalleryLoading() {
   return (
-    <div role="status">
-      <StatusPanel
-        icon={<LoaderCircle className="size-7 motion-safe:animate-spin" />}
-        title="Loading your images"
-        description="Large Drive libraries can take a few moments."
-      />
+    <div className="flex w-full flex-col gap-7">
+      <h1 className="text-[26px] font-bold tracking-tight">Drive Gallery</h1>
+      <p role="status" className="sr-only">Loading your images…</p>
+      <GalleryImageGrid>
+        {imagePlaceholders.map(
+          // Reserves a thumbnail and filename space in each loading tile.
+          (placeholder) => (
+            <div key={placeholder} aria-hidden="true" className="flex min-w-0 flex-col gap-2">
+              <Shimmer className="aspect-square w-full rounded-lg md:aspect-[4/5] md:rounded-xl" />
+              <Shimmer className="h-3 w-2/3" />
+            </div>
+          ),
+        )}
+      </GalleryImageGrid>
     </div>
   );
 }

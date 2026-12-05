@@ -16,7 +16,7 @@ export function HeroUploadCard() {
   const { fileInputRef, isDragActive, openFilePicker, dropHandlers, handleFileChange } = useFileDrop(addImages);
 
   return (
-    <div id="drag-drop-zone" {...dropHandlers} className={`max-h-[45svh] w-full overflow-y-auto rounded-2xl bg-background p-2.5 shadow-xl lg:max-h-[75svh] ${isDragActive ? "ring-2 ring-accent" : ""}`}>
+    <div id="drag-drop-zone" {...dropHandlers} className={`max-h-[45svh] w-full overflow-y-auto rounded-2xl bg-background p-2.5 shadow-xl max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:max-h-[75svh] ${isDragActive ? "ring-2 ring-accent" : ""}`}>
       <div className="grid grid-cols-2 gap-1.5">
         <button type="button" onClick={openFilePicker} className={tileClasses}>
           <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-foreground"><Plus aria-hidden="true" className="size-4" /></span>
@@ -35,7 +35,7 @@ export function HeroUploadCard() {
 
       <div className="border-t pt-2">
         {images.length > 0 ? (
-          <div className="max-h-72 overflow-y-auto">
+          <div className="lg:max-h-72 lg:overflow-y-auto">
             <LocalCompressionQueue
               images={images}
               isCompressing={isCompressing}

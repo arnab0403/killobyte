@@ -116,7 +116,7 @@ async function verifyRevokedQueuedCompression() {
   }
 }
 
-// Checks that gallery pages hide both saved file IDs only for the account that optimized them.
+// Checks that filling a gallery batch filters optimized originals and copies per account.
 async function verifyGalleryFiltering() {
   const source = { id: "source-1", name: "original.jpg", mimeType: "image/jpeg" };
   const copy = { id: "copy-1", name: "photo.jpg", mimeType: "image/jpeg" };
@@ -125,28 +125,28 @@ async function verifyGalleryFiltering() {
     imageRepository,
     "fetchImagePage",
     // Separates the original and copy so each lookup has to match on its own.
-    async (_refreshToken: string, _pageSize: number, pageToken: string | undefined) => {
-      if (pageToken === "copies") return { files: [copy], nextPageToken: "more" };
+    async (_refreshToken: string, pageSize: number, pageToken: string | undefined) => {
+      assert.equal(pageSize, 100);
+      if (pageToken === "copies") return { files: [copy], nextPageToken: null };
+      assert.equal(pageToken, undefined);
       return { files: [source, failed], nextPageToken: "copies" };
     },
   );
 
   try {
-    const firstPage = await imageService.listImagePage("google-one", "test-token", undefined);
+    const firstPage = await imageService.listImagePage("google-one", "test-token", null);
     assert.deepEqual(firstPage, {
       images: [{ ...failed, size: null, thumbnailLink: null }],
-      nextPageToken: "copies",
+      nextPageToken: null,
     });
-    const copyPage = await imageService.listImagePage("google-one", "test-token", "copies");
-    assert.deepEqual(copyPage, { images: [], nextPageToken: "more" });
-
-    const otherAccountPage = await imageService.listImagePage("google-two", "test-token", undefined);
+    const otherAccountPage = await imageService.listImagePage("google-two", "test-token", null);
     assert.deepEqual(otherAccountPage, {
       images: [
         { ...source, size: null, thumbnailLink: null },
         { ...failed, size: null, thumbnailLink: null },
+        { ...copy, size: null, thumbnailLink: null },
       ],
-      nextPageToken: "copies",
+      nextPageToken: null,
     });
   } finally {
     fetchImagePage.mock.restore();

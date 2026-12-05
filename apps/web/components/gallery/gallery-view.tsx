@@ -15,6 +15,7 @@ import {
 } from "./gallery-data";
 import { GalleryFilterBar } from "./gallery-filter-bar";
 import { GalleryHeader } from "./gallery-header";
+import { GalleryImageGrid } from "./gallery-image-grid";
 import { GalleryToolbar, type ViewMode } from "./gallery-toolbar";
 import { ImageCard } from "./image-card";
 import { ImageListRow } from "./image-list-row";
@@ -175,7 +176,7 @@ export function GalleryView({
           {images.length === 0 ? "No images available to compress." : "No images match your search or filter."}
         </p>
       ) : viewMode === "grid" ? (
-        <section className="grid grid-cols-3 gap-2 pt-2 md:grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] md:gap-5">
+        <GalleryImageGrid>
           {visibleImages.map((image) => (
             <ImageCard
               key={image.id}
@@ -184,7 +185,7 @@ export function GalleryView({
               onToggleSelection={toggleSelection}
             />
           ))}
-        </section>
+        </GalleryImageGrid>
       ) : (
         <section className="flex flex-col gap-2 pt-2">
           {visibleImages.map((image) => (
