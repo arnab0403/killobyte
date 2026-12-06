@@ -41,30 +41,22 @@ The workflow builds and smoke-tests a Linux image, then uploads the compressed i
 - Secret `DEPLOY_HOST` contains the Ubuntu host name or IP. Secrets `DEPLOY_USER` (default `ubuntu`) and `DEPLOY_PORT` (default `22`) are optional.
 - Optional repository variable `DEPLOY_ARCHITECTURE` sets the automatic build target. The default is `amd64` for an `x86_64` server. Set it to `arm64` for `aarch64`.
 - Secret `DEPLOY_HOST_FINGERPRINT` contains the SHA-256 fingerprint of the server's SSH host key. Read it from a trusted Ubuntu console with `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
-- Optional variable `DEPLOY_WEB_HEALTH_URL` can point to `https://your-frontend.example/api/drive/health` to check the frontend before the old container is stopped.
+- Optional variable `DEPLOY_WEB_HEALTH_URL` can point to `https://your-frontend.example/api/drive/health` to check that the frontend reaches the new backend. A failed check restores the previous release.
 
 ### One-time Ubuntu setup
 
-1. Install Docker, Nginx, and curl. The deploy account needs non-interactive `sudo` for Docker, the Nginx configuration update, and the Nginx test and reload commands. It must be able to write to `~/killobyte-releases/`.
+1. Install Docker and curl. The deploy account needs non-interactive `sudo` for Docker and for reading `/etc/killobyte/`. It must be able to write to `~/killobyte-releases/`.
 2. Put the production environment in `/etc/killobyte/api.env` and the Google OAuth JSON in `/etc/killobyte/google-oauth.json`. Keep `SESSION_SECRET` and `DRIVE_TOKEN_KEY` stable across releases. The OAuth file must be readable by the container's `node` user (UID 1000 on a standard Docker installation). The release script sets `PORT=5001` and mounts the JSON at `/run/secrets/google-oauth.json`. Set `MONGODB_URI` to an address reachable from inside the container.
-3. Create `/etc/killobyte/api-upstream.conf` with the single line `server 127.0.0.1:5001;` for a first deployment. If migrating an existing `killobyte-api` container, use its currently published port, either `5001` or `5002`.
-4. Add the following Nginx configuration under `/etc/nginx/conf.d/killobyte-api.conf`, then validate with `sudo nginx -t` and reload Nginx.
 
-```nginx
-upstream killobyte_api {
-    include /etc/killobyte/api-upstream.conf;
-}
+Set the frontend's server-side `DRIVE_BACKEND_URL` to `http://127.0.0.1:5001` when Next.js runs directly on the same host. A frontend running elsewhere needs its own reachable, secured route to the backend.
 
-server {
-    listen 127.0.0.1:5100;
+### How a release is activated
 
-    location / {
-        proxy_pass http://killobyte_api;
-        add_header X-Killobyte-Upstream $upstream_addr always;
-    }
-}
-```
+Each release replaces the running backend in place, so the API is briefly unavailable while the new container starts:
 
-Set the frontend's server-side `DRIVE_BACKEND_URL` to `http://127.0.0.1:5100` when Next.js runs directly on the same host. A frontend running elsewhere needs its own reachable, secured route to the proxy.
+1. Remove the current `killobyte-api` container.
+2. Start the new image as `killobyte-api` on `127.0.0.1:5001`.
+3. Check `/api/health`, and the frontend health URL if configured.
+4. On success, tag the new image as `killobyte-api:latest`. On failure, remove the new container and start the previous `killobyte-api:latest` image again.
 
-Each release starts `killobyte-api:latest` on the spare loopback port. The script checks the candidate directly, switches Nginx, and checks that the proxy is serving the candidate before stopping the previous container. For a manual rollback after a successful release, start the retained previous container, check its direct health, change the upstream line to its port, validate and reload Nginx, then stop the newer container. Tag the restored image as `killobyte-api:latest`. Uploaded archives remain under `~/killobyte-releases/`.
+Uploaded archives remain under `~/killobyte-releases/`, and earlier images stay tagged by commit for manual rollback. Zero-downtime switching through Nginx is planned in [`todo.md`](../../todo.md).
