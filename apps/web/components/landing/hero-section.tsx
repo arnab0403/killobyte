@@ -1,10 +1,11 @@
+import { LegalLinks } from "@/components/legal/legal-links";
 import { LANDING_GUTTER_CLASSES } from "./landing-layout";
 import { HeroFloatingTiles } from "./hero-floating-tiles";
 import { HeroHeadline } from "./hero-headline";
 import { HeroUploadCard } from "./hero-upload-card";
 import "./hero-section.css";
 
-// Places the upload workflow and product pitch on the home page's dark stage.
+// Places the upload workflow, product pitch, and public legal links on the home page's dark stage.
 export function HeroSection() {
   return (
     <section className="relative h-full w-full overflow-hidden bg-neutral">
@@ -14,6 +15,10 @@ export function HeroSection() {
         <div className="order-2 mx-auto w-full max-w-[22rem] lg:order-1 lg:mx-0"><HeroUploadCard /></div>
         <div className="order-1 lg:order-2"><HeroHeadline /></div>
       </div>
+      <LegalLinks
+        className={`absolute bottom-2 right-0 z-10 gap-4 text-xs ${LANDING_GUTTER_CLASSES}`}
+        linkClassName="text-[var(--border-strong)] hover:text-primary-foreground"
+      />
     </section>
   );
 }

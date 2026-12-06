@@ -1,5 +1,10 @@
 # To do
 
+## Bugs to investigate
+
+- [ ] **Sign out does not work.** Check what happens when the user signs out: whether the session cookie is cleared, whether the logout API request succeeds, and whether the app redirects back to sign-in.
+- [ ] **Image optimization does not work.** Check where it fails: the optimize request from the web app, the backend's Drive access, the image processing, or saving the result.
+
 ## Zero-downtime backend deploys
 
 The backend currently deploys the simple way, in [`apps/api/deploy/activate-release.sh`](apps/api/deploy/activate-release.sh):
