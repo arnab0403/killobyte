@@ -38,9 +38,9 @@ The workflow builds and smoke-tests a Linux image, then uploads the compressed i
 ### GitHub Actions settings
 
 - Secret `DEPLOY_SSH_PRIVATE_KEY` contains the private key for the deploy account. Add the corresponding public key to that account's `~/.ssh/authorized_keys` on Ubuntu.
-- Variable `DEPLOY_HOST` contains the Ubuntu host name or IP. `DEPLOY_USER` defaults to `ubuntu` and `DEPLOY_PORT` defaults to `22`.
+- Secret `DEPLOY_HOST` contains the Ubuntu host name or IP. Secrets `DEPLOY_USER` (default `ubuntu`) and `DEPLOY_PORT` (default `22`) are optional.
 - Optional repository variable `DEPLOY_ARCHITECTURE` sets the automatic build target. The default is `amd64` for an `x86_64` server. Set it to `arm64` for `aarch64`.
-- Variable `DEPLOY_HOST_FINGERPRINT` contains the SHA-256 fingerprint of the server's SSH host key. Read it from a trusted Ubuntu console with `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+- Secret `DEPLOY_HOST_FINGERPRINT` contains the SHA-256 fingerprint of the server's SSH host key. Read it from a trusted Ubuntu console with `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
 - Optional variable `DEPLOY_WEB_HEALTH_URL` can point to `https://your-frontend.example/api/drive/health` to check the frontend before the old container is stopped.
 
 ### One-time Ubuntu setup

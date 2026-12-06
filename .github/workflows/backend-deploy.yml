@@ -72,8 +72,8 @@ jobs:
 
       - name: Check the deployment destination
         env:
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_HOST_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
         run: |
           if [[ "$TARGET_PLATFORM" != linux/amd64 && "$TARGET_PLATFORM" != linux/arm64 ]]; then
             echo "Set DEPLOY_ARCHITECTURE to amd64 or arm64." >&2
@@ -136,11 +136,11 @@ jobs:
         if: steps.release.outputs.current == 'true'
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
-          host: ${{ vars.DEPLOY_HOST }}
-          username: ${{ vars.DEPLOY_USER || 'ubuntu' }}
-          port: ${{ vars.DEPLOY_PORT || '22' }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
           key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           source: release/killobyte-api-${{ env.RELEASE_SHA }}.tar.gz,release/killobyte-api-${{ env.RELEASE_SHA }}.tar.gz.sha256
           target: killobyte-releases/${{ env.RELEASE_ID }}
           strip_components: 1
@@ -151,10 +151,10 @@ jobs:
         env:
           FRONTEND_HEALTH_URL: ${{ vars.DEPLOY_WEB_HEALTH_URL }}
         with:
-          host: ${{ vars.DEPLOY_HOST }}
-          username: ${{ vars.DEPLOY_USER || 'ubuntu' }}
-          port: ${{ vars.DEPLOY_PORT || '22' }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
           key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-          fingerprint: ${{ vars.DEPLOY_HOST_FINGERPRINT }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           envs: RELEASE_SHA,RELEASE_ID,FRONTEND_HEALTH_URL
           script_path: apps/api/deploy/activate-release.sh
