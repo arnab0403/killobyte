@@ -10,6 +10,7 @@ import { CompressionJobSkeleton } from "./compression-job-skeleton";
 import { JobImageList, readJobImageRows } from "./job-image-list";
 import { useCompressionJob } from "./use-compression-job";
 import { useStartCompressionJob } from "./use-start-compression-job";
+import { useFreeAllowance } from "./use-free-allowance";
 
 const statusLabels: Record<CompressionJobStatus, string> = {
   queued: "Queued",
@@ -23,6 +24,7 @@ const statusLabels: Record<CompressionJobStatus, string> = {
 export function CompressionJobProgress({ jobId }: { jobId: string }) {
   const { job, message } = useCompressionJob(jobId);
   const { startJob, isStarting, error } = useStartCompressionJob();
+  const { allowance } = useFreeAllowance();
 
   if (!job) {
     if (!message) return <CompressionJobSkeleton />;
@@ -49,6 +51,7 @@ export function CompressionJobProgress({ jobId }: { jobId: string }) {
     // Leaves the saved copies alone when retrying a finished job.
     (row) => row.status === "Failed" || row.status === "Not processed",
   );
+  const stillNeedsUpgrade = job.error?.needsUpgrade && allowance?.plan !== "premium";
 
   // Submits the failed or interrupted images as a separate job with its own progress.
   function retryFailedImages() {
@@ -82,12 +85,15 @@ export function CompressionJobProgress({ jobId }: { jobId: string }) {
         {message && <p role="status" className="text-sm">{message}</p>}
         {job.error && <p role="alert" className="text-sm text-destructive">{job.error.message}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
+        {(stillNeedsUpgrade || error?.needsUpgrade) && (
+          <Link href="/payments" className="w-fit text-sm font-semibold ui-accent-ink">View premium plans</Link>
+        )}
         {!active && (
           <div className="flex flex-wrap gap-3">
             {(job.error?.needsReconnect || error?.needsReconnect) && (
               <AnimatedButton variant="secondary" onClick={reconnectDrive}>Reconnect Google Drive</AnimatedButton>
             )}
-            {retryImages.length > 0 && (
+            {retryImages.length > 0 && !stillNeedsUpgrade && (
               <AnimatedButton onClick={retryFailedImages} disabled={isStarting} aria-busy={isStarting}>
                 {isStarting ? "Starting…" : `Retry ${retryImages.length} ${retryImages.length === 1 ? "image" : "images"}`}
               </AnimatedButton>

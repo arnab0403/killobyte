@@ -4,6 +4,7 @@ export type UserRecord = {
   name: string;
   email: string;
   avatarUrl: string | null;
+  plan?: "free" | "premium";
   createdAt: Date;
   lastLoginAt: Date;
   imagesOptimized: number;

@@ -12,6 +12,7 @@ type LocalCompressionQueueProps = {
   onCompress: () => void;
   onRemove: (id: number) => void;
   onClear: () => void;
+  isLimitReached: boolean;
 };
 
 // Saves a compressed copy to the visitor's device.
@@ -103,6 +104,7 @@ export function LocalCompressionQueue({
   onCompress,
   onRemove,
   onClear,
+  isLimitReached,
 }: LocalCompressionQueueProps) {
   const waitingCount = images.filter(isAwaitingCompression).length;
   const doneCount = images.filter((image) => image.state.status === "done").length;
@@ -121,7 +123,7 @@ export function LocalCompressionQueue({
         <AnimatedButton variant="secondary" disabled={isCompressing} onClick={onClear}>
           Clear all
         </AnimatedButton>
-        <AnimatedButton disabled={isCompressing || waitingCount === 0} onClick={onCompress}>
+        <AnimatedButton disabled={isCompressing || waitingCount === 0 || isLimitReached} onClick={onCompress}>
           {isCompressing ? "Compressing…" : "Compress"}
         </AnimatedButton>
       </div>

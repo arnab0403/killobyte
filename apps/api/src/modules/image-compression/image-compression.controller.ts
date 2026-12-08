@@ -2,6 +2,8 @@ import driveRequest = require("../shared/drive-request");
 import mongodb = require("mongodb");
 import queueRepository = require("../optimization/job-queue.repository");
 import compressionService = require("./image-compression.service");
+import clientIp = require("../ip-usage/client-ip");
+import ipUsageService = require("../ip-usage/ip-usage.service");
 import type { Request, Response } from "express";
 import type { JobImage } from "../optimization/optimization.types";
 
@@ -40,6 +42,27 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
   // Remembers who has a job running, so one user cannot create duplicate copies in parallel.
   const busyUserIds = new Set<string>();
 
+  // Rejects a free selection that would exceed the remaining allowance for its IP.
+  async function requireAvailableImages(request: Request, response: Response, imageCount: number) {
+    const ip = clientIp.readClientIp(request);
+    if (!ip) {
+      response.status(503).json({ error: "ClientIpUnavailable", message: "The visitor address could not be determined." });
+      return null;
+    }
+    const allowance = await ipUsageService.readCompressionAllowance(ip, request.authUser?.plan === "premium");
+    if (allowance.plan === "free" && imageCount > allowance.remaining) {
+      response.status(402).json({
+        error: "FreeQuotaExceeded",
+        message: allowance.remaining === 0
+          ? ipUsageService.quotaMessage
+          : `Only ${allowance.remaining} free image ${allowance.remaining === 1 ? "compression remains" : "compressions remain"} for this IP address. Select fewer images or choose a premium plan.`,
+        remaining: allowance.remaining,
+      });
+      return null;
+    }
+    return ip;
+  }
+
   // Compresses the chosen Drive images and saves the copies to the user's Drive.
   async function compressImages(request: Request, response: Response) {
     // Stops other websites from creating files in the user's Drive.
@@ -69,6 +92,15 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
       return;
     }
 
+    let ip: string | null;
+    try {
+      ip = await requireAvailableImages(request, response, imageIds.length);
+    } catch {
+      response.status(503).json({ error: "UsageUnavailable", message: "The free allowance could not be checked." });
+      return;
+    }
+    if (!ip) return;
+
     if (busyUserIds.has(userId)) {
       response.status(409).json({ error: "CompressionRunning", message: "A compression job is already running." });
       return;
@@ -76,9 +108,11 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
 
     busyUserIds.add(userId);
     try {
-      response.json(await compressionService.compressImages(connection.refreshToken, imageIds, userId));
+      response.json(await compressionService.compressImages(connection.refreshToken, imageIds, userId, ip, request.authUser?.plan === "premium"));
     } catch (error) {
-      if (driveRequest.isDriveAuthorizationError(error)) {
+      if (error instanceof ipUsageService.FreeQuotaExceededError) {
+        response.status(402).json({ error: "FreeQuotaExceeded", message: error.message });
+      } else if (driveRequest.isDriveAuthorizationError(error)) {
         await driveRequest.sendDriveError(request, response, error, connection.refreshToken);
       } else if (error instanceof mongodb.MongoServerError && error.code === 11000) {
         response.status(409).json({ error: "CompressionRunning", message: "A compression job is already running." });
@@ -110,8 +144,17 @@ function createCompressionController({ webOrigin }: { webOrigin: string }) {
       return;
     }
 
+    let ip: string | null;
     try {
-      const jobId = await queueRepository.enqueueJob(userId, request.sessionID, images);
+      ip = await requireAvailableImages(request, response, images.length);
+    } catch {
+      response.status(503).json({ error: "UsageUnavailable", message: "The free allowance could not be checked." });
+      return;
+    }
+    if (!ip) return;
+
+    try {
+      const jobId = await queueRepository.enqueueJob(userId, request.sessionID, images, ip);
       response.status(202).json({ jobId });
     } catch {
       response.status(503).json({ error: "OptimizationUnavailable", message: "The job could not be started. Try again." });

@@ -88,6 +88,7 @@ async function completeGoogleSignIn(
     email: profile.email,
     name: profile.name,
     avatarUrl: profile.avatarUrl,
+    plan: profile.plan === "premium" ? "premium" : "free",
   };
   const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens) : null;
   if (attempt.expectedUserId && !driveGrant) throw new Error("DriveGrantMissing");

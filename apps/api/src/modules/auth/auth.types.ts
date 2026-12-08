@@ -14,4 +14,5 @@ export type AuthUser = {
   email: string;
   name: string;
   avatarUrl: string | null;
+  plan: "free" | "premium";
 };
