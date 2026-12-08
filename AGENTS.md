@@ -33,7 +33,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Application flow and file organization
 
-- Keep the signed-in journey in this order: Google sign-in, dashboard, Google Drive connection, image selection, optimization, and results.
+- Keep the signed-in journey in this order: Google sign-in, Google Drive connection (requested automatically right after sign-in when Drive is not connected), image selection, optimization, and results. Users who skip or fail the Drive step land on the dashboard, which must always offer a clear Connect Drive action.
 - Protect workspace pages and show a clear reconnect action when Drive access is unavailable.
 - Put frontend requests to application APIs in `apps/web/lib/api/`. Components should call those functions instead of constructing API requests themselves.
 - Organize backend features by module. Each module should keep HTTP routing and validation in its controller, business rules in its service, and database or external-service access in its repository.

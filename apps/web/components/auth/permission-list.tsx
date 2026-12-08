@@ -41,12 +41,15 @@ function PermissionGroup({ title, items, isAllowed }: PermissionGroupProps) {
   );
 }
 
-// Shows what Google sign-in grants before the user continues.
+// Shows sign-in permissions and explains the Drive permission step that follows.
 export function PermissionList() {
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-surface/55 p-4 sm:p-5">
       <PermissionGroup title="Used to sign in" items={ALLOWED_ACCESS} isAllowed />
       <PermissionGroup title="Outside sign-in" items={NEVER_ACCESS} isAllowed={false} />
+      <p className="text-sm leading-6 text-secondary">
+        Next, Google asks for Drive access so you can choose images and save optimized copies. You can skip it and connect Drive later from your dashboard.
+      </p>
     </div>
   );
 }

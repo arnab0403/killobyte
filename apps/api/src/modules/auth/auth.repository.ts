@@ -7,6 +7,7 @@ type GoogleAuthorizationOptions = {
   state: string;
   nonce: string;
   offlineAccess: boolean;
+  loginHint?: string;
 };
 
 // Binds the configured Google Web OAuth client to the sign-in callback URL.
@@ -18,6 +19,14 @@ function createGoogleClient(redirectUri: string) {
   };
 }
 
+// Keeps account choice for regular requests while sending a known account straight to Drive consent.
+function buildPromptOptions(offlineAccess: boolean, loginHint: string | undefined) {
+  if (!offlineAccess) return { prompt: "select_account" };
+  const driveOptions = { access_type: "offline" as const, include_granted_scopes: true };
+  if (loginHint) return { ...driveOptions, prompt: "consent", login_hint: loginHint };
+  return { ...driveOptions, prompt: "consent select_account" };
+}
+
 // Uses Google's client to turn the sign-in options into a redirect URL and PKCE verifier.
 async function createGoogleAuthorization({
   redirectUri,
@@ -25,6 +34,7 @@ async function createGoogleAuthorization({
   state,
   nonce,
   offlineAccess,
+  loginHint,
 }: GoogleAuthorizationOptions) {
   const { client } = createGoogleClient(redirectUri);
   const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
@@ -34,10 +44,7 @@ async function createGoogleAuthorization({
   const url = new URL(client.generateAuthUrl({
     scope: scopes,
     state,
-    // Requests a fresh grant only when the user explicitly connects Drive.
-    ...(offlineAccess
-      ? { access_type: "offline", prompt: "consent select_account", include_granted_scopes: true }
-      : { prompt: "select_account" }),
+    ...buildPromptOptions(offlineAccess, loginHint),
   }));
   url.searchParams.set("nonce", nonce);
   url.searchParams.set("code_challenge", codeChallenge);
