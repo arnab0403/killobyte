@@ -4,12 +4,51 @@ import test = require("node:test");
 import express = require("express");
 import sharp = require("sharp");
 import databaseService = require("../src/modules/database/database.service");
+import clientIp = require("../src/modules/ip-usage/client-ip");
 import repository = require("../src/modules/ip-usage/ip-usage.repository");
 import service = require("../src/modules/ip-usage/ip-usage.service");
 import createLocalCompressionRouter = require("../src/modules/local-compression/local-compression.routes");
+import type { Request } from "express";
+
+const testProxySecret = crypto.randomBytes(32).toString("hex");
+
+// Models the socket address Express sees when requests arrive through the Docker gateway.
+function readIpFromGateway(headers: Record<string, string>) {
+  const request = {
+    socket: { remoteAddress: "::ffff:172.17.0.1" },
+    // Supplies only the headers read by the IP helper.
+    get(name: string) {
+      return headers[name];
+    },
+  } as Request;
+  return clientIp.readClientIp(request);
+}
+
+// Confirms that proxy authentication keeps different visitor IPs distinct behind one gateway.
+function verifyProxyClientIp() {
+  const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
+  try {
+    delete process.env.WEB_PROXY_SHARED_SECRET;
+    assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10" }), "172.17.0.1");
+
+    process.env.WEB_PROXY_SHARED_SECRET = testProxySecret;
+    assert.equal(readIpFromGateway({}), "172.17.0.1");
+    assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10" }), null);
+    assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10", "x-killobyte-proxy-secret": "incorrect" }), null);
+    const authenticatedHeaders = { "x-killobyte-proxy-secret": testProxySecret };
+    assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "192.0.2.10" }), "192.0.2.10");
+    assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "2001:db8::11" }), "2001:db8::11");
+    assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "invalid" }), null);
+  } finally {
+    if (previousSecret === undefined) delete process.env.WEB_PROXY_SHARED_SECRET;
+    else process.env.WEB_PROXY_SHARED_SECRET = previousSecret;
+  }
+}
 
 // Confirms the real upload route blocks the eleventh image and lets a premium account continue.
 async function verifyUploadLimit() {
+  const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
+  process.env.WEB_PROXY_SHARED_SECRET = testProxySecret;
   process.env.WEB_ORIGIN = "http://localhost:3000";
   const app = express();
   // Supplies a paid account only for the last request in this focused route test.
@@ -32,21 +71,28 @@ async function verifyUploadLimit() {
     const url = `http://127.0.0.1:${address.port}/api/local-compression`;
     const image = await sharp({ create: { width: 200, height: 200, channels: 3, background: "#ff0000" } })
       .png({ compressionLevel: 0 }).toBuffer();
+    const headers = { Origin: "http://localhost:3000", "Content-Type": "image/png", "X-Killobyte-Client-IP": "192.0.2.20" };
+    const unverified = await fetch(url, { method: "POST", headers, body: image });
+    assert.equal(unverified.status, 503);
+    await unverified.arrayBuffer();
+    const proxyHeaders = { ...headers, "X-Killobyte-Proxy-Secret": testProxySecret };
 
     for (let index = 0; index < 10; index += 1) {
-      const response = await fetch(url, { method: "POST", headers: { Origin: "http://localhost:3000", "Content-Type": "image/png", "X-Killobyte-Client-IP": "192.0.2.20" }, body: image });
+      const response = await fetch(url, { method: "POST", headers: proxyHeaders, body: image });
       assert.equal(response.status, 200);
       await response.arrayBuffer();
     }
-    const blocked = await fetch(url, { method: "POST", headers: { Origin: "http://localhost:3000", "Content-Type": "image/png", "X-Killobyte-Client-IP": "192.0.2.20" }, body: image });
+    const blocked = await fetch(url, { method: "POST", headers: proxyHeaders, body: image });
     assert.equal(blocked.status, 402);
     assert.equal((await blocked.json() as { error: string }).error, "FreeQuotaExceeded");
 
-    const premium = await fetch(url, { method: "POST", headers: { Origin: "http://localhost:3000", "Content-Type": "image/png", "X-Killobyte-Client-IP": "192.0.2.20", "X-Test-Plan": "premium" }, body: image });
+    const premium = await fetch(url, { method: "POST", headers: { ...proxyHeaders, "X-Test-Plan": "premium" }, body: image });
     assert.equal(premium.status, 200);
     await premium.arrayBuffer();
     assert.equal((await service.readCompressionAllowance("192.0.2.20", false)).used, 10);
   } finally {
+    if (previousSecret === undefined) delete process.env.WEB_PROXY_SHARED_SECRET;
+    else process.env.WEB_PROXY_SHARED_SECRET = previousSecret;
     if (server.listening) {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }
@@ -98,4 +144,5 @@ async function verifyIpUsage() {
   }
 }
 
+test("only authenticated proxy requests can supply the visitor IP", verifyProxyClientIp);
 test("unique visitor IPs and free compression slots are durable and shared", verifyIpUsage);

@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { NextRequest } from "next/server";
 import { readAuthenticationCookieHeader } from "./session-cookie";
 import { readClientIp } from "./client-ip";
@@ -10,15 +12,23 @@ export function buildDriveBackendUrl(pathname: string) {
   return new URL(pathname, `${baseUrl.replace(/\/$/, "")}/`);
 }
 
+// Builds server-to-server headers from the resolved IP, proxy credential, and session cookies.
+function buildDriveProxyHeaders(request: NextRequest, clientIp: string) {
+  const headers = new Headers({ "X-Killobyte-Client-IP": clientIp });
+  const proxySecret = process.env.WEB_PROXY_SHARED_SECRET?.trim();
+  if (proxySecret) headers.set("X-Killobyte-Proxy-Secret", proxySecret);
+
+  const authenticationCookies = readAuthenticationCookieHeader(request);
+  if (authenticationCookies) headers.set("Cookie", authenticationCookies);
+  return headers;
+}
+
 // Forwards a signed-in request to Express and returns its response unchanged.
 export async function proxyDriveBackendWithSession(request: NextRequest, pathname: string) {
   try {
     const clientIp = readClientIp(request);
     if (!clientIp) return clientIpUnavailableResponse();
-    const headers = new Headers();
-    headers.set("X-Killobyte-Client-IP", clientIp);
-    const authenticationCookies = readAuthenticationCookieHeader(request);
-    if (authenticationCookies) headers.set("Cookie", authenticationCookies);
+    const headers = buildDriveProxyHeaders(request, clientIp);
     // Express checks the browser's Origin and reads the JSON body on requests that change data.
     if (request.method === "POST") {
       for (const key of ["Origin", "Content-Type"]) {
@@ -32,6 +42,7 @@ export async function proxyDriveBackendWithSession(request: NextRequest, pathnam
       headers,
       body: request.method === "POST" ? await request.text() : null,
       cache: "no-store",
+      redirect: "error", // Keeps the proxy credential on the configured backend origin.
     });
 
     const responseHeaders = new Headers();
@@ -50,11 +61,8 @@ export async function proxyBackendUpload(request: NextRequest, pathname: string)
   try {
     const clientIp = readClientIp(request);
     if (!clientIp) return clientIpUnavailableResponse();
-    const headers = new Headers();
-    headers.set("X-Killobyte-Client-IP", clientIp);
-    const authenticationCookies = readAuthenticationCookieHeader(request);
-    if (authenticationCookies) headers.set("Cookie", authenticationCookies);
-    // Express checks the Origin and accepts only supported content types. No cookies are needed.
+    const headers = buildDriveProxyHeaders(request, clientIp);
+    // Express checks the Origin and accepts only supported content types.
     for (const key of ["Origin", "Content-Type"]) {
       const value = request.headers.get(key);
       if (value) headers.set(key, value);
@@ -67,6 +75,7 @@ export async function proxyBackendUpload(request: NextRequest, pathname: string)
       body: request.body,
       duplex: "half",
       cache: "no-store",
+      redirect: "error", // Keeps the proxy credential on the configured backend origin.
     };
     const upstreamResponse = await fetch(buildDriveBackendUrl(pathname), requestInit);
 
