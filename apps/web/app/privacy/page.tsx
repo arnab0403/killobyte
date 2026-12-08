@@ -48,6 +48,8 @@ export default function PrivacyPolicyPage() {
           <li>Compression job records: the Drive file IDs and names of the images you selected, their sizes before and after compression, the IDs of the copies we created, and the job status.</li>
           <li>Account totals, such as how many images you have optimised and how much space you have saved.</li>
           <li>Sign-in and account timestamps.</li>
+          <li>Your IP address and the number of successful free image compressions from that address, so we can enforce the shared 10-image free limit.</li>
+          <li>Your IP address and first and latest visit dates, so we can count distinct website visitors.</li>
         </ul>
         <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store them or link them to any person.</p>
       </LegalSection>
@@ -114,6 +116,7 @@ export default function PrivacyPolicyPage() {
           <li>Account details, job history, and totals are kept while your account exists.</li>
           <li>Your Drive refresh token is kept until you disconnect Drive, revoke access, or delete your account.</li>
           <li>Sessions expire after {sessionLifetime} and are then removed.</li>
+          <li>IP visit and free-compression records have no automatic expiry because they support the unique visitor count and lifetime free limit.</li>
           <li>Compressed copies saved in your Drive belong to you and stay there until you delete them.</li>
         </ul>
       </LegalSection>

@@ -3,6 +3,7 @@ import compressionProcessor = require("./image-compression.processor");
 import compressionRepository = require("./image-compression.repository");
 import compressionRules = require("./image-compression.rules");
 import optimizationService = require("../optimization/optimization.service");
+import ipUsageService = require("../ip-usage/ip-usage.service");
 import type { CompressionJob, CompressionResult, OutputFolder } from "./image-compression.types";
 
 // Compresses one image and saves the copy, reporting expected problems as a failed result.
@@ -61,7 +62,7 @@ async function compressImage(
 }
 
 // Compresses the chosen images one at a time and summarizes what happened to each.
-async function compressImages(refreshToken: string, fileIds: string[], userId: string): Promise<CompressionJob> {
+async function compressImages(refreshToken: string, fileIds: string[], userId: string, clientIp: string, isPremium: boolean): Promise<CompressionJob> {
   const jobId = await optimizationService.startJob(userId, fileIds.length);
   let outputFolder: OutputFolder | undefined;
   // Creates the folder only once there is something to put in it.
@@ -72,9 +73,17 @@ async function compressImages(refreshToken: string, fileIds: string[], userId: s
   let interrupted = true;
   try {
     for (const fileId of fileIds) {
-      const result = await compressImage(refreshToken, fileId, readOutputFolder);
-      await optimizationService.recordResult(userId, jobId, result);
-      results.push(result);
+      const reservation = await ipUsageService.beginCompression(clientIp, isPremium, `${jobId}:${fileId}`);
+      try {
+        const result = await compressImage(refreshToken, fileId, readOutputFolder);
+        if (result.success) await ipUsageService.completeCompression(reservation);
+        else await ipUsageService.cancelCompression(reservation);
+        await optimizationService.recordResult(userId, jobId, result);
+        results.push(result);
+      } catch (error) {
+        await ipUsageService.cancelCompression(reservation);
+        throw error;
+      }
     }
     interrupted = false;
   } finally {

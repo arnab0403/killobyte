@@ -63,4 +63,5 @@ jobs:
         shell: bash
         run: |
           npm run test:auth:integration --workspace @killobyte/api
+          npm run test:ip-usage --workspace @killobyte/api
           npm run test:integration --workspace @killobyte/api

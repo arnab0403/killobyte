@@ -7,13 +7,22 @@ import { ACCEPTED_FILE_TYPES } from "./local-compression-files";
 import { LocalCompressionQueue } from "./local-compression-queue";
 import { useFileDrop } from "./use-file-drop";
 import { useLocalCompression } from "./use-local-compression";
+import { FreeAllowanceNotice } from "@/components/compression/free-allowance-notice";
+import { useFreeAllowance } from "@/components/compression/use-free-allowance";
 
 const tileClasses = "flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--accent)_10%,white)] py-5 text-sm font-medium text-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_16%,white)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 
 // Lets visitors choose, drop, compress, and download local images from the hero.
 export function HeroUploadCard() {
   const { images, isCompressing, addImages, removeImage, clearImages, compressImages } = useLocalCompression();
+  const { allowance, refreshAllowance } = useFreeAllowance();
   const { fileInputRef, isDragActive, openFilePicker, dropHandlers, handleFileChange } = useFileDrop(addImages);
+
+  // Refreshes the visible free allowance after the local image queue finishes.
+  async function compressAndRefresh() {
+    await compressImages();
+    await refreshAllowance();
+  }
 
   return (
     <div id="drag-drop-zone" {...dropHandlers} className={`max-h-[45svh] w-full overflow-y-auto rounded-2xl bg-background p-2.5 shadow-xl max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden lg:max-h-[75svh] ${isDragActive ? "ring-2 ring-accent" : ""}`}>
@@ -33,13 +42,16 @@ export function HeroUploadCard() {
         <Link href="/connect" className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Connect Drive</Link>
       </div>
 
+      <div className="px-2 pb-2 text-center"><FreeAllowanceNotice allowance={allowance} /></div>
+
       <div className="border-t pt-2">
         {images.length > 0 ? (
           <div className="lg:max-h-72 lg:overflow-y-auto">
             <LocalCompressionQueue
               images={images}
               isCompressing={isCompressing}
-              onCompress={compressImages}
+              onCompress={compressAndRefresh}
+              isLimitReached={allowance?.plan === "free" && allowance.remaining === 0}
               onRemove={removeImage}
               onClear={clearImages}
             />

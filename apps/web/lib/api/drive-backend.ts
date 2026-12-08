@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { readAuthenticationCookieHeader } from "./session-cookie";
+import { readClientIp } from "./client-ip";
 
 const DEFAULT_DRIVE_BACKEND_URL = "http://localhost:5001";
 
@@ -12,7 +13,10 @@ export function buildDriveBackendUrl(pathname: string) {
 // Forwards a signed-in request to Express and returns its response unchanged.
 export async function proxyDriveBackendWithSession(request: NextRequest, pathname: string) {
   try {
+    const clientIp = readClientIp(request);
+    if (!clientIp) return clientIpUnavailableResponse();
     const headers = new Headers();
+    headers.set("X-Killobyte-Client-IP", clientIp);
     const authenticationCookies = readAuthenticationCookieHeader(request);
     if (authenticationCookies) headers.set("Cookie", authenticationCookies);
     // Express checks the browser's Origin and reads the JSON body on requests that change data.
@@ -44,7 +48,12 @@ export async function proxyDriveBackendWithSession(request: NextRequest, pathnam
 // Streams an anonymous upload to Express, so Next.js never holds the whole file in memory.
 export async function proxyBackendUpload(request: NextRequest, pathname: string) {
   try {
+    const clientIp = readClientIp(request);
+    if (!clientIp) return clientIpUnavailableResponse();
     const headers = new Headers();
+    headers.set("X-Killobyte-Client-IP", clientIp);
+    const authenticationCookies = readAuthenticationCookieHeader(request);
+    if (authenticationCookies) headers.set("Cookie", authenticationCookies);
     // Express checks the Origin and accepts only supported content types. No cookies are needed.
     for (const key of ["Origin", "Content-Type"]) {
       const value = request.headers.get(key);
@@ -70,6 +79,11 @@ export async function proxyBackendUpload(request: NextRequest, pathname: string)
   } catch {
     return backendUnavailableResponse("The compression service is unavailable. Try again in a moment.");
   }
+}
+
+// Prevents different visitors from being assigned one shared proxy address.
+function clientIpUnavailableResponse() {
+  return Response.json({ error: "ClientIpUnavailable", message: "Your address could not be determined. Try again." }, { status: 503 });
 }
 
 // Explains to the browser that the Express service could not be reached.

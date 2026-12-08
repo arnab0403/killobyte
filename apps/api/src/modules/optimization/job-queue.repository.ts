@@ -7,7 +7,7 @@ import type { ClaimedJob, JobError, JobImage } from "./optimization.types";
 const leaseDurationMs = 60_000;
 
 // Returns the existing active job or creates one slot for this account atomically.
-async function enqueueJob(userId: string, sessionId: string, images: JobImage[]) {
+async function enqueueJob(userId: string, sessionId: string, images: JobImage[], clientIp: string) {
   await optimizationRepository.expireStaleJobs(userId);
   const jobs = optimizationRepository.jobs();
   const activeJob = { userId, active: true as const };
@@ -20,6 +20,7 @@ async function enqueueJob(userId: string, sessionId: string, images: JobImage[])
         status: "queued",
         requested: images.length,
         images,
+        clientIp,
         succeeded: 0,
         failed: 0,
         results: [],

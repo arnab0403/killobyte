@@ -78,6 +78,7 @@ async function loadAuthenticatedUser(request: Request, response: Response, next:
         name: profile.name,
         email: profile.email,
         avatarUrl: profile.avatarUrl,
+        plan: profile.plan === "premium" ? "premium" : "free",
       };
     }
     next();

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { AnimatedButton } from "@/components/motion/animated-action";
 import { useStartCompressionJob } from "@/components/compression/use-start-compression-job";
+import { useFreeAllowance } from "@/components/compression/use-free-allowance";
+import { FreeAllowanceNotice } from "@/components/compression/free-allowance-notice";
 import { connectGoogleDrive } from "@/lib/api/auth";
 import {
   filterImages,
@@ -54,6 +57,7 @@ export function GalleryView({
   const lastClickedIdRef = useRef<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { startJob, isStarting, error } = useStartCompressionJob();
+  const { allowance } = useFreeAllowance();
 
   const visibleImages = useMemo(
     () => sortImages(filterImages(images, activeFilter, searchQuery), sortOrder),
@@ -62,6 +66,7 @@ export function GalleryView({
   const largeImages = images.filter(isLargeImage);
   const selectedImages = images.filter((image) => selectedIds.has(image.id));
   const selectedTotalMegabytes = totalMegabytes(selectedImages);
+  const isSelectionOverLimit = allowance?.plan === "free" && selectedImages.length > allowance.remaining;
   const selectedVisibleCount = visibleImages.filter(
     // Counts only selections represented by the toolbar checkbox.
     (image) => selectedIds.has(image.id),
@@ -141,10 +146,18 @@ export function GalleryView({
         onReload={onReload}
       />
 
+      <FreeAllowanceNotice allowance={allowance} />
+      {isSelectionOverLimit && allowance.remaining > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          Only {allowance.remaining} free image {allowance.remaining === 1 ? "compression remains" : "compressions remain"} for this IP address. Select fewer images.
+        </p>
+      )}
+
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border bg-background p-4 text-sm text-destructive">
           <span>{error.message}</span>
           {error.needsReconnect && <AnimatedButton onClick={connectGoogleDrive}>Reconnect Google Drive</AnimatedButton>}
+          {error.needsUpgrade && <Link href="/payments" className="font-semibold ui-accent-ink">View premium plans</Link>}
         </div>
       )}
 
@@ -215,6 +228,7 @@ export function GalleryView({
             progressLabel={isStarting ? "Starting compression…" : null}
             onClear={clearSelection}
             onCompress={compressSelectedImages}
+            isSelectionOverLimit={isSelectionOverLimit}
           />
         )}
       </AnimatePresence>

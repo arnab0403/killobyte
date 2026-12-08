@@ -4,7 +4,7 @@ export const LEGAL_DETAILS = {
   websiteUrl: "https://www.killobyte.in",
   // TODO: Replace with the monitored support address before submitting for Google verification.
   contactEmail: "support@killobyte.in",
-  effectiveDate: "December 6, 2026",
+  effectiveDate: "December 8, 2026",
   driveOutputFolder: "optimise",
   sessionLifetime: "8 hours",
   deletionWindow: "30 days",
