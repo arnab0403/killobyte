@@ -1,4 +1,6 @@
 import compressionService = require("./local-compression.service");
+import clientIp = require("../ip-usage/client-ip");
+import ipUsageService = require("../ip-usage/ip-usage.service");
 import type { NextFunction, Request, Response } from "express";
 
 // Bounds memory and CPU use, since anyone can call this without signing in.
@@ -43,14 +45,36 @@ function createLocalCompressionController({ webOrigin }: { webOrigin: string }) 
       sendFailure(response, 400, "InvalidRequest", "Send one JPEG, PNG, WebP or TIFF image.");
       return;
     }
-
-    const outcome = await compressionService.compressUpload(request.body);
-    if (!outcome.success) {
-      sendFailure(response, 422, "CompressionFailed", outcome.error);
+    const ip = clientIp.readClientIp(request);
+    if (!ip) {
+      sendFailure(response, 503, "ClientIpUnavailable", "The visitor address could not be determined.");
+      return;
+    }
+    let reservation: Awaited<ReturnType<typeof ipUsageService.beginCompression>>;
+    try {
+      reservation = await ipUsageService.beginCompression(ip, request.authUser?.plan === "premium");
+    } catch (error) {
+      if (error instanceof ipUsageService.FreeQuotaExceededError) {
+        sendFailure(response, 402, "FreeQuotaExceeded", error.message);
+      } else {
+        sendFailure(response, 503, "UsageUnavailable", "The free allowance could not be checked.");
+      }
       return;
     }
 
-    response.type("image/jpeg").send(outcome.bytes);
+    try {
+      const outcome = await compressionService.compressUpload(request.body);
+      if (!outcome.success) {
+        await ipUsageService.cancelCompression(reservation);
+        sendFailure(response, 422, "CompressionFailed", outcome.error);
+        return;
+      }
+      await ipUsageService.completeCompression(reservation);
+      response.type("image/jpeg").send(outcome.bytes);
+    } catch {
+      await ipUsageService.cancelCompression(reservation);
+      sendFailure(response, 503, "CompressionUnavailable", "The compression could not be completed. Try again.");
+    }
   }
 
   // Explains uploads that could not be read, such as images over the size limit.

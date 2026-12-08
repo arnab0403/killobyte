@@ -2,7 +2,7 @@
 
 Killobyte is a Google Drive image optimizer in development. The goal is to help you connect your Drive, find large images, preview potential storage savings, and compress selected files so they take up less space.
 
-The web app includes Google sign-in, a gallery, compression settings, and activity views. The gallery shows the images in your Drive. The local compression preview and activity views use demo data. The Express workspace provides Google sign-in sessions, Drive image listing, image compression, request logging, and a health endpoint.
+The web app includes Google sign-in, a Drive gallery, local image compression, and activity views. The Express workspace provides Google sign-in sessions, Drive image listing, image compression, request logging, and a health endpoint.
 
 ## Repository structure
 
@@ -43,7 +43,7 @@ Use Node.js 24 and npm 11. Run these commands from the repository root.
    npm install
    ```
 
-2. Create `apps/web/.env.local` and set the backend URL.
+2. Configure `apps/api/.env` using `apps/api/.env.example`, and set the web backend URL in `apps/web/.env.local`.
 
    ```dotenv
    DRIVE_BACKEND_URL=http://localhost:5001
@@ -51,7 +51,7 @@ Use Node.js 24 and npm 11. Run these commands from the repository root.
 
    Express defaults to port `5001`. If you set `PORT` in `apps/api/.env`, use that port in `DRIVE_BACKEND_URL` too.
 
-3. Start Express in one terminal and Next.js in another.
+3. Start MongoDB, Express, and Next.js. If no MongoDB server is installed, `npm run dev:mongo -w @killobyte/api` starts a disposable local database in another terminal.
 
    ```powershell
    # Terminal 1
@@ -73,9 +73,17 @@ Use Node.js 24 and npm 11. Run these commands from the repository root.
 
 If your ports differ, set `WEB_ORIGIN` and `GOOGLE_REDIRECT_URI` in `apps/api/.env` and `AUTH_BACKEND_URL` in `apps/web/.env.local`. Register the same callback URI in Google Cloud. Sign-in requests Google identity details only.
 
-To show images on [the gallery page](http://localhost:3000/gallery), enable the **Google Drive API** in Google Cloud and add the `https://www.googleapis.com/auth/drive.readonly` and `https://www.googleapis.com/auth/drive.file` scopes to the consent screen. Then choose **Connect Google Drive** on the gallery. Drive access lasts about an hour before you need to connect again. The gallery loads 20 images at a time and shows Google's thumbnails without downloading the original files.
+To show images on [the gallery page](http://localhost:3000/gallery), enable the **Google Drive API** in Google Cloud and add the `https://www.googleapis.com/auth/drive.readonly` and `https://www.googleapis.com/auth/drive.file` scopes to the consent screen. Then choose **Connect Google Drive** on the gallery. The stored refresh token renews short-lived access tokens automatically. The gallery loads up to 50 eligible images at a time and shows Google's thumbnails without downloading the original files.
 
-To compress images, select them in the gallery and choose **Compress**. The web app sends the selection to `POST /api/drive/image-compression/jobs`. Express queues the job in MongoDB and returns its ID. The progress page polls `GET /api/jobs/:jobId` and can reopen the same job after a refresh. The API's background worker saves smaller JPEG copies to the `optimise` folder in your Drive and leaves the originals unchanged. The start request requires a signed-in session and an `Origin` matching `WEB_ORIGIN`. Drive credentials stay in the encrypted session store; if access expires, reconnect and retry the remaining images.
+To compress images, select them in the gallery and choose **Compress**. The web app sends the selection to `POST /api/drive/image-compression/jobs`. Express queues the job in MongoDB and returns its ID. The progress page polls `GET /api/jobs/:jobId` and can reopen the same job after a refresh. The API's background worker saves smaller JPEG copies to the `optimise` folder in your Drive and leaves the originals unchanged. The start request requires a signed-in session and an `Origin` matching `WEB_ORIGIN`. Drive grants stay encrypted in per-user MongoDB records; if access expires, reconnect and retry the remaining images.
+
+## Free compression and visitor counts
+
+Anonymous visitors and signed-in free accounts share 10 successful image compressions per IP address across local uploads and Drive jobs. Failed images do not use a slot. After the tenth successful image, the API returns a free-limit error and the UI links to the plans page. New accounts default to `free`; an account with `plan: "premium"` in its MongoDB `users` record bypasses the free limit. Checkout and automatic plan activation are not implemented yet.
+
+Mongoose stores one `freeCompressionUsage` document per IP with its success count and short-lived reservations for concurrent requests. It stores one `visitorIps` document per distinct visitor IP; counting those documents gives the unique visitor count. The browser records a visit from each page load, including pages that do not compress images. These IP records do not expire automatically.
+
+In production, configure `TRUSTED_CLIENT_IP_HEADER` for the web app with a header that your ingress overwrites with the real client address. The web proxy refuses quota requests when it cannot read that trusted header. The API should be reachable only through the web proxy or another trusted ingress.
 
 ## Build and check
 

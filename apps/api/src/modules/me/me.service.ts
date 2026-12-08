@@ -15,7 +15,7 @@ async function readAccount(userId: string) {
   if (!user) return null;
 
   return {
-    user: { id: user._id, name: user.name, email: user.email, avatarUrl: user.avatarUrl },
+    user: { id: user._id, name: user.name, email: user.email, avatarUrl: user.avatarUrl, plan: user.plan === "premium" ? "premium" : "free" },
     drive: authService.describeDriveConnection(connection),
     stats: { imagesOptimized: user.imagesOptimized, totalBytesSaved: user.totalBytesSaved },
     currentJob: latestJob

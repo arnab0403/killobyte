@@ -7,6 +7,8 @@
 3. Set `DRIVE_BACKEND_URL=http://localhost:5001` in `apps/web/.env.local`.
 4. Run `npm run dev:api` and `npm run dev:web` from the repository root.
 
+If MongoDB is not installed locally, `npm run dev:mongo -w @killobyte/api` starts a disposable server on port 27017 for development. Stop it with Ctrl+C; its data is then removed.
+
 The Google Web OAuth redirect URI must be `http://localhost:3000/api/auth/google/callback` for the default local setup. The API connects to MongoDB and creates its indexes before it starts listening. A stable `SESSION_SECRET` keeps encrypted MongoDB sessions and signed login tokens usable across restarts.
 
 ## User journey
@@ -15,12 +17,15 @@ Google sign-in creates or updates the `users` record with the verified account I
 
 The `imagesOptimized` total counts unique original image IDs that received a saved copy. `totalBytesSaved` adds each original size minus its current optimized-copy size. These figures describe optimized copies; they do not claim that Drive quota was freed. Anonymous local uploads do not affect account totals.
 
+Free accounts and anonymous uploads share a lifetime allowance of 10 successful images per IP address. Mongoose manages `freeCompressionUsage` and `visitorIps` collections alongside the existing native MongoDB repositories. A free slot is reserved before image processing, released on failure, and counted on success. New user records have `plan: "free"`; existing records without a plan are treated as free. `plan: "premium"` bypasses the limit, but the current Payments page does not activate plans. The frontend needs `TRUSTED_CLIENT_IP_HEADER` set to a header overwritten by its production ingress so clients cannot supply their own IP address.
+
 ## Checks
 
 - `npm run typecheck --workspace @killobyte/api`
 - `npm run build --workspace @killobyte/api`
 - `npm run test:integration --workspace @killobyte/api` uses a disposable local MongoDB database by default. Set `TEST_MONGODB_URI` only for an explicitly disposable test MongoDB server.
 - `npm run test:auth --workspace @killobyte/api` checks JWT integrity, expiry, and payload contents.
+- `npm run test:ip-usage --workspace @killobyte/api` checks unique visitors, concurrent quota reservations, the tenth-image cap, and premium bypass with a disposable database.
 - `npm run test:drive-credential --workspace @killobyte/api` checks Drive credential encryption and revocation handling.
 - `npm run test:image-pagination --workspace @killobyte/api` checks gallery cursors and page filling against a simulated Drive.
 - `npm run test:auth:integration --workspace @killobyte/api` checks login cookies, fresh MongoDB profile reads, invalid tokens, and logout in a disposable database.

@@ -13,7 +13,7 @@ async function upsertUser(identity: Pick<UserRecord, "_id" | "name" | "email" | 
     { _id: identity._id },
     {
       $set: { name: identity.name, email: identity.email, avatarUrl: identity.avatarUrl, lastLoginAt: now },
-      $setOnInsert: { createdAt: now, imagesOptimized: 0, totalBytesSaved: 0 },
+      $setOnInsert: { createdAt: now, plan: "free", imagesOptimized: 0, totalBytesSaved: 0 },
     },
     { upsert: true },
   );

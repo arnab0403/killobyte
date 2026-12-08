@@ -6,6 +6,7 @@ import databaseService = require("../src/modules/database/database.service");
 import authSession = require("../src/modules/auth/auth.session");
 import authToken = require("../src/modules/auth/auth.token");
 import authRepository = require("../src/modules/auth/auth.repository");
+import driveCredentialService = require("../src/modules/drive-credential/drive-credential.service");
 import createAuthRouter = require("../src/modules/auth/auth.routes");
 import createMeRouter = require("../src/modules/me/me.routes");
 import userRepository = require("../src/modules/user/user.repository");
@@ -16,9 +17,17 @@ async function verifyDatabaseBackedLogin() {
   process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017";
   process.env.MONGODB_DB_NAME = dbName;
   process.env.SESSION_SECRET ||= "test-only-session-secret-with-enough-entropy";
+  process.env.DRIVE_TOKEN_KEY ||= crypto.randomBytes(32).toString("base64");
   process.env.WEB_ORIGIN = "http://localhost:3000";
   const { client } = await databaseService.connectDatabase();
   const exchangeGoogleCode = authRepository.exchangeGoogleCode;
+  const createGoogleAuthorization = authRepository.createGoogleAuthorization;
+  const authorizationRequests: Parameters<typeof createGoogleAuthorization>[0][] = [];
+  // Records Drive consent redirects without reading real OAuth credentials.
+  authRepository.createGoogleAuthorization = async (options) => {
+    authorizationRequests.push(options);
+    return { url: "https://accounts.google.com/test-drive-consent", codeVerifier: "drive-verifier" };
+  };
   // Supplies a verified Google identity without making a network OAuth request.
   authRepository.exchangeGoogleCode = async () => ({
     identity: {
@@ -69,11 +78,22 @@ async function verifyDatabaseBackedLogin() {
       redirect: "manual",
     });
     assert.equal(login.status, 302);
+    assert.equal(login.headers.get("location"), "https://accounts.google.com/test-drive-consent");
+    const driveRequest = authorizationRequests.at(-1);
+    assert.equal(driveRequest?.offlineAccess, true);
+    assert.equal(driveRequest?.loginHint, "first@example.com");
+    assert.ok(driveRequest?.scopes.includes("https://www.googleapis.com/auth/drive.readonly"));
     const savedUser = await userRepository.findUserById("google-account");
     assert.equal(savedUser?.name, "First Name");
     const cookies = login.headers.getSetCookie().map((value) => value.split(";")[0]);
     assert.equal(cookies.length, 2);
     const headers = { Cookie: cookies.join("; ") };
+    const declined = await fetch(
+      `${origin}/api/auth/google/callback?error=access_denied&state=${driveRequest?.state}`,
+      { headers, redirect: "manual" },
+    );
+    assert.equal(declined.status, 302);
+    assert.equal(declined.headers.get("location"), "http://localhost:3000/dashboard?drive=declined");
 
     const firstAccount = await fetch(`${origin}/api/me`, { headers });
     assert.equal(firstAccount.status, 200);
@@ -94,6 +114,22 @@ async function verifyDatabaseBackedLogin() {
     const badToken = { Cookie: headers.Cookie.replace(/killobyte_auth=[^;]+/, "killobyte_auth=invalid") };
     assert.equal((await fetch(`${origin}/api/me`, { headers: badToken })).status, 401);
 
+    await driveCredentialService.storeRefreshToken("google-account", "stored-refresh-token", [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file",
+    ], true);
+    const requestsBefore = authorizationRequests.length;
+    const secondAttempt = await fetch(`${origin}/seed`);
+    const secondAttemptCookie = secondAttempt.headers.getSetCookie()[0]?.split(";")[0];
+    if (!secondAttemptCookie) throw new Error("The second OAuth attempt did not create a session cookie.");
+    const returningLogin = await fetch(`${origin}/api/auth/google/callback?code=test-code&state=test-state`, {
+      headers: { Cookie: secondAttemptCookie },
+      redirect: "manual",
+    });
+    assert.equal(returningLogin.status, 302);
+    assert.equal(returningLogin.headers.get("location"), "http://localhost:3000/dashboard");
+    assert.equal(authorizationRequests.length, requestsBefore);
+
     const logout = await fetch(`${origin}/api/auth/logout`, {
       method: "POST",
       headers: { ...headers, Origin: "http://localhost:3000" },
@@ -103,6 +139,7 @@ async function verifyDatabaseBackedLogin() {
     assert.equal((await fetch(`${origin}/api/me`, { headers })).status, 401);
   } finally {
     authRepository.exchangeGoogleCode = exchangeGoogleCode;
+    authRepository.createGoogleAuthorization = createGoogleAuthorization;
     await new Promise<void>((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());
     });

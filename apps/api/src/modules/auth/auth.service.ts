@@ -13,8 +13,8 @@ const driveReadScope = "https://www.googleapis.com/auth/drive.readonly";
 const driveFileScope = "https://www.googleapis.com/auth/drive.file";
 const signInAttemptLifetimeMs = 10 * 60_000;
 
-// Prepares a Google login with the requested scopes and values unique to this sign-in attempt.
-async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean) {
+// Prepares a Google login; a known account can skip the chooser during the Drive step.
+async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean, loginHint?: string) {
   // State matches the callback to this browser. Nonce matches the ID token to this attempt.
   const state = crypto.randomBytes(32).toString("hex");
   const nonce = crypto.randomBytes(32).toString("hex");
@@ -26,6 +26,7 @@ async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean) {
     state,
     nonce,
     offlineAccess: includeDrive,
+    ...(includeDrive && loginHint ? { loginHint } : {}),
   });
 
   // PKCE uses the saved verifier during the code exchange to prove this app started the request.
@@ -87,6 +88,7 @@ async function completeGoogleSignIn(
     email: profile.email,
     name: profile.name,
     avatarUrl: profile.avatarUrl,
+    plan: profile.plan === "premium" ? "premium" : "free",
   };
   const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens) : null;
   if (attempt.expectedUserId && !driveGrant) throw new Error("DriveGrantMissing");
@@ -103,6 +105,12 @@ function describeDriveConnection(connection: DriveConnection | null) {
   return { connected: true, status: "connected" as const };
 }
 
+// Decides whether a freshly signed-in user should continue straight to Drive consent.
+async function needsDriveConnection(userId: string) {
+  const connection = await driveCredentialService.readDriveConnection(userId);
+  return describeDriveConnection(connection).status !== "connected";
+}
+
 // Revokes the Google grant and clears the stored credential for an explicit disconnect.
 async function disconnectDrive(userId: string) {
   const connection = await driveCredentialService.readDriveConnection(userId);
@@ -116,4 +124,4 @@ async function disconnectDrive(userId: string) {
   await driveCredentialService.forgetDriveConnection(userId, connection.refreshToken);
 }
 
-export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveConnection, disconnectDrive };
+export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveConnection, needsDriveConnection, disconnectDrive };

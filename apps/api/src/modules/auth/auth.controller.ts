@@ -25,6 +25,19 @@ function saveSession(session: Session) {
   return util.promisify(session.save.bind(session))();
 }
 
+// Maps a cancelled Drive request to the dashboard's actionable message.
+function describeDriveCallbackError(error: unknown) {
+  return error === "access_denied" ? "declined" : "failed";
+}
+
+// Gives the dashboard a specific reason when Google did not grant Drive access.
+function describeDriveFailure(callbackError: unknown) {
+  const message = callbackError instanceof Error ? callbackError.message : "";
+  if (message === "DriveAccountMismatch") return "account-mismatch";
+  if (message === "DriveGrantMissing") return "declined";
+  return "failed";
+}
+
 // Connects Express requests and responses to the Google sign-in service.
 function createAuthController({
   webOrigin,
@@ -69,7 +82,29 @@ function createAuthController({
     await redirectToGoogle(request, response, true);
   }
 
-  // Handles Google's callback and signs the browser in after the service verifies the account.
+  // Continues a new sign-in to Drive consent for the same Google account without another app click.
+  async function continueToDriveConsent(request: Request, response: Response, user: AuthUser) {
+    const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, true, user.email);
+    attempt.expectedUserId = user.id;
+    request.session.googleSignIn = attempt;
+    await saveSession(request.session);
+    response.redirect(url);
+  }
+
+  // Sends a new user to Drive consent when needed, falling back to their signed-in dashboard on failure.
+  async function redirectAfterIdentitySignIn(request: Request, response: Response, user: AuthUser) {
+    try {
+      if (await authService.needsDriveConnection(user.id)) {
+        await continueToDriveConsent(request, response, user);
+        return;
+      }
+    } catch {
+      console.warn("Could not start the Drive permission step after sign-in.");
+    }
+    response.redirect(dashboardUrl);
+  }
+
+  // Handles Google's callback, then sends new sign-ins to Drive consent when needed.
   async function finishGoogleSignIn(request: Request, response: Response) {
     const { code, state, error } = request.query;
     const attempt = request.session.googleSignIn;
@@ -84,7 +119,9 @@ function createAuthController({
       delete request.session.googleSignIn;
       await saveSession(request.session);
       if (error || typeof code !== "string" || !code) {
-        response.redirect(attempt.expectedUserId ? `${dashboardUrl}?drive=failed` : `${connectUrl}?login=failed`);
+        response.redirect(attempt.expectedUserId
+          ? `${dashboardUrl}?drive=${describeDriveCallbackError(error)}`
+          : `${connectUrl}?login=failed`);
         return;
       }
 
@@ -97,6 +134,10 @@ function createAuthController({
         ...sessionCookieOptions,
         maxAge: authToken.tokenLifetimeSeconds * 1000,
       });
+      if (!attempt.expectedUserId) {
+        await redirectAfterIdentitySignIn(request, response, user);
+        return;
+      }
       // Returns a reconnected user to their job so they can retry the remaining files.
       const driveDestination = attempt.returnJobId
         ? new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href
@@ -104,9 +145,7 @@ function createAuthController({
       response.redirect(driveConnected ? driveDestination : dashboardUrl);
     } catch (callbackError) {
       if (attempt.expectedUserId) {
-        const reason = callbackError instanceof Error && callbackError.message === "DriveAccountMismatch"
-          ? "account-mismatch"
-          : "failed";
+        const reason = describeDriveFailure(callbackError);
         response.redirect(`${dashboardUrl}?drive=${reason}`);
         return;
       }

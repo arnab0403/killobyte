@@ -9,6 +9,8 @@ import databaseService = require("./modules/database/database.service");
 import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
+import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
+import ipUsageRepository = require("./modules/ip-usage/ip-usage.repository");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
@@ -20,6 +22,7 @@ async function startServer() {
   const { client, dbName } = await databaseService.connectDatabase();
   try {
     await optimizationRepository.ensureIndexes();
+    await ipUsageRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
   } catch (error) {
     await client.close();
@@ -29,7 +32,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/jobs"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/jobs", "/api/local-compression", "/api/free-usage"];
 
   app.use(cookieParser());
 
@@ -57,6 +60,7 @@ async function startServer() {
   app.use("/api/images", authToken.requireAuthenticatedUser, createImageRouter());
   app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
   app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
+  app.use("/api", createIpUsageRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());
 

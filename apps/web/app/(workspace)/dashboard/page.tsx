@@ -11,6 +11,13 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
+// Turns the Drive callback reason into a message that guides the user's next action.
+function describeDriveError(driveError: string | string[]) {
+  if (driveError === "account-mismatch") return "Choose the same Google account you used to sign in.";
+  if (driveError === "declined") return "Drive access wasn’t granted. Connect Drive below when you’re ready to choose images.";
+  return "Drive connection did not finish. Please try again.";
+}
+
 // Shows the next Drive action after the user signs in with Google.
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const session = await getCurrentSession();
@@ -28,9 +35,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       </div>
       {driveError && (
         <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-          {driveError === "account-mismatch"
-            ? "Choose the same Google account you used to sign in."
-            : "Drive connection did not finish. Please try again."}
+          {describeDriveError(driveError)}
         </p>
       )}
       <DriveConnectionCard status={session.drive.status} />
