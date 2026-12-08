@@ -83,7 +83,9 @@ Anonymous visitors and signed-in free accounts share 10 successful image compres
 
 Mongoose stores one `freeCompressionUsage` document per IP with its success count and short-lived reservations for concurrent requests. It stores one `visitorIps` document per distinct visitor IP; counting those documents gives the unique visitor count. The browser records a visit from each page load, including pages that do not compress images. These IP records do not expire automatically.
 
-In production, configure `TRUSTED_CLIENT_IP_HEADER` for the web app with a header that your ingress overwrites with the real client address. The web proxy refuses quota requests when it cannot read that trusted header. The API should be reachable only through the web proxy or another trusted ingress.
+In production, configure `TRUSTED_CLIENT_IP_HEADER` for the web app with a header that your ingress sets to the real client address. The web proxy refuses quota requests when it cannot read that trusted header.
+
+Set `WEB_PROXY_SHARED_SECRET` to the same random value in the Next.js production environment and the Express environment (`/etc/killobyte/api.env` for the Ubuntu deployment). Generate it with `openssl rand -hex 32` and use HTTPS in `DRIVE_BACKEND_URL` when the API is on a separate server. When rolling out this setting, deploy the updated web app with the secret before enabling the secret on the updated API. Express uses the forwarded address only when the credential matches. Direct requests without proxy headers use the connection IP.
 
 ## Build and check
 
