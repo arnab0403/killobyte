@@ -17,13 +17,15 @@ function hasValidProxySecret(expected: string, received: string | undefined) {
   return expectedBytes.length === receivedBytes.length && crypto.timingSafeEqual(expectedBytes, receivedBytes);
 }
 
-// Uses the forwarded address only after authenticating the web proxy.
+// Accepts a visitor address only from the authenticated web proxy in production.
 function readClientIp(request: Request) {
-  const socketIp = normalizeIp(request.socket.remoteAddress);
   const forwardedIp = request.get("x-killobyte-client-ip");
   const proxySecret = request.get("x-killobyte-proxy-secret");
   const expectedSecret = process.env.WEB_PROXY_SHARED_SECRET?.trim();
-  if (!expectedSecret || (forwardedIp === undefined && proxySecret === undefined)) return socketIp;
+  if (process.env.NODE_ENV === "development" && !expectedSecret) {
+    return normalizeIp(request.socket.remoteAddress);
+  }
+  if (!expectedSecret) return null;
   if (!hasValidProxySecret(expectedSecret, proxySecret)) return null;
   return normalizeIp(forwardedIp);
 }
