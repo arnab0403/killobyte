@@ -27,21 +27,30 @@ function readIpFromGateway(headers: Record<string, string>) {
 // Confirms that proxy authentication keeps different visitor IPs distinct behind one gateway.
 function verifyProxyClientIp() {
   const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
+  const previousNodeEnvironment = process.env.NODE_ENV;
   try {
+    process.env.NODE_ENV = "production";
     delete process.env.WEB_PROXY_SHARED_SECRET;
-    assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10" }), "172.17.0.1");
+    assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10" }), null);
+    assert.equal(readIpFromGateway({}), null);
 
     process.env.WEB_PROXY_SHARED_SECRET = testProxySecret;
-    assert.equal(readIpFromGateway({}), "172.17.0.1");
+    assert.equal(readIpFromGateway({}), null);
     assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10" }), null);
     assert.equal(readIpFromGateway({ "x-killobyte-client-ip": "192.0.2.10", "x-killobyte-proxy-secret": "incorrect" }), null);
     const authenticatedHeaders = { "x-killobyte-proxy-secret": testProxySecret };
     assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "192.0.2.10" }), "192.0.2.10");
     assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "2001:db8::11" }), "2001:db8::11");
     assert.equal(readIpFromGateway({ ...authenticatedHeaders, "x-killobyte-client-ip": "invalid" }), null);
+
+    delete process.env.WEB_PROXY_SHARED_SECRET;
+    process.env.NODE_ENV = "development";
+    assert.equal(readIpFromGateway({}), "172.17.0.1");
   } finally {
     if (previousSecret === undefined) delete process.env.WEB_PROXY_SHARED_SECRET;
     else process.env.WEB_PROXY_SHARED_SECRET = previousSecret;
+    if (previousNodeEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnvironment;
   }
 }
 
