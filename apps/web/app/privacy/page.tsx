@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
           <li>Your IP address and the number of successful local image compressions from that address, so we can enforce the shared 10-image local limit.</li>
           <li>Your IP address and first and latest visit dates, so we can count distinct website visitors.</li>
         </ul>
-        <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store them or link them to any person.</p>
+        <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store the image contents. We record the request&apos;s IP address separately to enforce the free image limit and count distinct visitors, as described above.</p>
       </LegalSection>
 
       <LegalSection title="3. Google permissions we request and why">

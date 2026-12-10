@@ -2,9 +2,8 @@
 export const LEGAL_DETAILS = {
   serviceName: "Killobyte",
   websiteUrl: "https://www.killobyte.in",
-  // TODO: Replace with the monitored support address before submitting for Google verification.
-  contactEmail: "support@killobyte.in",
-  effectiveDate: "December 8, 2026",
+  contactEmail: "killobyte.support@gmail.com",
+  effectiveDate: "December 10, 2026",
   driveOutputFolder: "optimise",
   sessionLifetime: "8 hours",
   deletionWindow: "30 days",

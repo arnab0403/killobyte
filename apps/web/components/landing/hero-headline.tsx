@@ -25,7 +25,7 @@ export function HeroHeadline() {
         transition={{ ...INTRO_TRANSITION, delay: 0.18 }}
         className={`mt-6 max-w-xl text-base text-[var(--border-strong)] md:text-lg ${REDUCED_MOTION_CLASSES}`}
       >
-        Compress photos on this device for free, or connect Google Drive to make smaller copies in bulk.
+        Connect Google Drive to compress the photos you choose and save smaller copies back to Drive. Your originals stay untouched. You can also compress photos from your device without an account.
       </motion.p>
     </div>
   );
