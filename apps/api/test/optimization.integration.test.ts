@@ -24,8 +24,8 @@ async function verifyQueuedCompression() {
   assert.match(credential?.encryptedRefreshToken ?? "", /^v1\./);
   const images = [{ id: "queued-1", name: "First" }, { id: "queued-2", name: "Second" }, { id: "queued-3", name: "Third" }];
   const ids = await Promise.all([
-    queueRepository.enqueueJob("google-one", "session-secret-reference", images, "192.0.2.10"),
-    queueRepository.enqueueJob("google-one", "other-session", images, "192.0.2.10"),
+    queueRepository.enqueueJob("google-one", "session-secret-reference", images),
+    queueRepository.enqueueJob("google-one", "other-session", images),
   ]);
   const jobId = ids[0]!;
   assert.equal(ids[1], jobId);
@@ -91,7 +91,7 @@ async function verifyRevokedQueuedCompression() {
   await driveCredentialService.forgetDriveConnection(userId, "replaced");
   assert.deepEqual(await driveCredentialService.readDriveConnection(userId), { refreshToken: "revoked", canUpload: true });
 
-  const jobId = await queueRepository.enqueueJob(userId, "no-browser-session", [{ id: "queued-4", name: "Fourth" }], "192.0.2.11");
+  const jobId = await queueRepository.enqueueJob(userId, "no-browser-session", [{ id: "queued-4", name: "Fourth" }]);
   const forgetDriveConnection = test.mock.method(driveCredentialService, "forgetDriveConnection");
   const compressImage = test.mock.method(
     compressionService,
@@ -216,6 +216,7 @@ async function verifyOptimizationRecords() {
     await verifyGalleryFiltering();
     await verifyQueuedCompression();
     await verifyRevokedQueuedCompression();
+    assert.equal(await client.db(dbName).collection("freeCompressionUsage").countDocuments(), 0);
   } finally {
     await client.db(dbName).dropDatabase();
     await client.close();

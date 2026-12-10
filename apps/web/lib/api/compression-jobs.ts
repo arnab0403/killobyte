@@ -2,7 +2,7 @@ import type { DriveApiError, DriveImageResult } from "../drive-types";
 
 export type CompressionJobStatus = "queued" | "running" | "completed" | "partial" | "failed";
 export type CompressionJobImage = { id: string; name: string };
-export type CompressionJobError = { message: string; needsReconnect: boolean; needsUpgrade?: boolean };
+export type CompressionJobError = { message: string; needsReconnect: boolean };
 
 export type CompressionJobSummary = {
   _id: string;
@@ -43,7 +43,7 @@ export async function startCompressionJob(images: CompressionJobImage[]): Promis
 
   if (response.ok) return (await response.json()) as { jobId: string };
   const { error, message } = (await response.json()) as DriveApiError;
-  return { error: { message, needsReconnect: reconnectErrors.has(error), needsUpgrade: error === "FreeQuotaExceeded" } };
+  return { error: { message, needsReconnect: reconnectErrors.has(error) } };
 }
 
 // Reads a fresh snapshot of a single job through the authenticated web proxy.

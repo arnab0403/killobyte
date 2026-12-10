@@ -54,7 +54,7 @@ export default function TermsOfServicePage() {
 
       <LegalSection title="5. Plans and limits">
         <p>
-          Visitors without a premium plan can successfully compress up to 10 images per IP address across signed-out and free-account use. After that, free compression is blocked for that IP address. People sharing an IP address share this allowance. Current plans are described on the <LegalTextLink href="/payments">Payments page</LegalTextLink>. Any price, quota, validity, and refund terms shown when you buy a plan apply to that purchase.
+          Visitors without a premium plan can successfully compress up to 10 locally uploaded images per IP address across signed-out and free-account use. After that, local compression is blocked for that IP address. Google Drive image compression does not use this local allowance. People sharing an IP address share the local allowance. Current plans are described on the <LegalTextLink href="/payments">Payments page</LegalTextLink>. Any price, quota, validity, and refund terms shown when you buy a plan apply to that purchase.
         </p>
       </LegalSection>
 

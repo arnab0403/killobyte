@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { readFreeAllowance, type FreeAllowance } from "@/lib/api/free-usage";
 
-// Keeps the visible IP allowance current after compressions and page changes.
+// Keeps the visible local-upload IP allowance current after uploads and page changes.
 export function useFreeAllowance() {
   const [allowance, setAllowance] = useState<FreeAllowance | null>(null);
 
-  // Refreshes the allowance after an image or batch finishes.
+  // Refreshes the allowance after a local image or batch finishes.
   const refreshAllowance = useCallback(async (signal?: AbortSignal) => {
     try {
       setAllowance(await readFreeAllowance(signal));

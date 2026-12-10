@@ -9,7 +9,6 @@ type SelectionDockProps = {
   progressLabel: string | null;
   onClear: () => void;
   onCompress: () => void;
-  isSelectionOverLimit: boolean;
 };
 
 // Floating bar at the bottom of the content area (centered beside the sidebar) that summarizes the selection and starts compression.
@@ -20,7 +19,6 @@ export function SelectionDock({
   progressLabel,
   onClear,
   onCompress,
-  isSelectionOverLimit,
 }: SelectionDockProps) {
   const isPresent = useIsPresent();
   const reduceMotion = useReducedMotion();
@@ -61,7 +59,7 @@ export function SelectionDock({
           <AnimatedButton
             variant="secondary"
             onClick={onCompress}
-            disabled={isCompressing || isSelectionOverLimit}
+            disabled={isCompressing}
             aria-busy={isCompressing}
             className="min-h-9 gap-1.5 rounded-lg px-3 py-1.5 text-[13px]"
           >

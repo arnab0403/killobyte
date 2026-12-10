@@ -77,13 +77,13 @@ To show images on [the gallery page](http://localhost:3000/gallery), enable the 
 
 To compress images, select them in the gallery and choose **Compress**. The web app sends the selection to `POST /api/drive/image-compression/jobs`. Express queues the job in MongoDB and returns its ID. The progress page polls `GET /api/jobs/:jobId` and can reopen the same job after a refresh. The API's background worker saves smaller JPEG copies to the `optimise` folder in your Drive and leaves the originals unchanged. The start request requires a signed-in session and an `Origin` matching `WEB_ORIGIN`. Drive grants stay encrypted in per-user MongoDB records; if access expires, reconnect and retry the remaining images.
 
-## Free compression and visitor counts
+## Local compression allowance and visitor counts
 
-Anonymous visitors and signed-in free accounts share 10 successful image compressions per IP address across local uploads and Drive jobs. Failed images do not use a slot. After the tenth successful image, the API returns a free-limit error and the UI links to the plans page. New accounts default to `free`; an account with `plan: "premium"` in its MongoDB `users` record bypasses the free limit. Checkout and automatic plan activation are not implemented yet.
+Anonymous visitors and signed-in free accounts share 10 successful local-upload compressions per IP address. Google Drive compression does not use this allowance. Failed local uploads do not use a slot. After the tenth successful local upload, the API returns a free-limit error and the local-upload UI links to the plans page. New accounts default to `free`; an account with `plan: "premium"` in its MongoDB `users` record bypasses the local limit. Checkout and automatic plan activation are not implemented yet.
 
 Mongoose stores one `freeCompressionUsage` document per IP with its success count and short-lived reservations for concurrent requests. It stores one `visitorIps` document per distinct visitor IP; counting those documents gives the unique visitor count. The browser records a visit from each page load, including pages that do not compress images. These IP records do not expire automatically.
 
-In production, configure `TRUSTED_CLIENT_IP_HEADER` for the web app with a header that your ingress sets to the real client address. The web proxy refuses quota requests when it cannot read that trusted header.
+In production, configure `TRUSTED_CLIENT_IP_HEADER` for the web app with a header that your ingress sets to the real client address. The web proxy refuses visitor and local-quota requests when it cannot read that trusted header.
 
 Set `WEB_PROXY_SHARED_SECRET` to the same random value in the Next.js production environment and the Express environment (`/etc/killobyte/api.env` for the Ubuntu deployment). Generate it with `openssl rand -hex 32` and use HTTPS in `DRIVE_BACKEND_URL` when the API is on a separate server. When rolling out this setting, deploy the updated web app with the secret before enabling the secret on the updated API. Express uses the forwarded address only when the credential matches. Direct requests without proxy headers use the connection IP.
 

@@ -12,22 +12,35 @@ export function buildDriveBackendUrl(pathname: string) {
   return new URL(pathname, `${baseUrl.replace(/\/$/, "")}/`);
 }
 
-// Builds server-to-server headers from the resolved IP, proxy credential, and session cookies.
-function buildDriveProxyHeaders(request: NextRequest, clientIp: string) {
-  const headers = new Headers({ "X-Killobyte-Client-IP": clientIp });
-  const proxySecret = process.env.WEB_PROXY_SHARED_SECRET?.trim();
-  if (proxySecret) headers.set("X-Killobyte-Proxy-Secret", proxySecret);
+// Builds server-to-server headers, adding the authenticated IP only where it is needed.
+function buildDriveProxyHeaders(request: NextRequest, clientIp: string | null) {
+  const headers = new Headers();
+  if (clientIp) {
+    headers.set("X-Killobyte-Client-IP", clientIp);
+    const proxySecret = process.env.WEB_PROXY_SHARED_SECRET?.trim();
+    if (proxySecret) headers.set("X-Killobyte-Proxy-Secret", proxySecret);
+  }
 
   const authenticationCookies = readAuthenticationCookieHeader(request);
   if (authenticationCookies) headers.set("Cookie", authenticationCookies);
   return headers;
 }
 
-// Forwards a signed-in request to Express and returns its response unchanged.
-export async function proxyDriveBackendWithSession(request: NextRequest, pathname: string) {
+// Forwards Drive and account requests without requiring a visitor IP address.
+export function proxyDriveBackendWithSession(request: NextRequest, pathname: string) {
+  return proxyBackendWithSession(request, pathname, false);
+}
+
+// Forwards visitor and local-allowance requests with an authenticated visitor IP.
+export function proxyBackendWithClientIp(request: NextRequest, pathname: string) {
+  return proxyBackendWithSession(request, pathname, true);
+}
+
+// Sends a session request to Express with a client IP only when the endpoint requires one.
+async function proxyBackendWithSession(request: NextRequest, pathname: string, requiresClientIp: boolean) {
   try {
-    const clientIp = readClientIp(request);
-    if (!clientIp) return clientIpUnavailableResponse();
+    const clientIp = requiresClientIp ? readClientIp(request) : null;
+    if (requiresClientIp && !clientIp) return clientIpUnavailableResponse();
     const headers = buildDriveProxyHeaders(request, clientIp);
     // Express checks the browser's Origin and reads the JSON body on requests that change data.
     if (request.method === "POST") {

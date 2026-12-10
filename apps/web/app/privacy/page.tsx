@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
           <li>Compression job records: the Drive file IDs and names of the images you selected, their sizes before and after compression, the IDs of the copies we created, and the job status.</li>
           <li>Account totals, such as how many images you have optimised and how much space you have saved.</li>
           <li>Sign-in and account timestamps.</li>
-          <li>Your IP address and the number of successful free image compressions from that address, so we can enforce the shared 10-image free limit.</li>
+          <li>Your IP address and the number of successful local image compressions from that address, so we can enforce the shared 10-image local limit.</li>
           <li>Your IP address and first and latest visit dates, so we can count distinct website visitors.</li>
         </ul>
         <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store them or link them to any person.</p>
