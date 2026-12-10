@@ -15,7 +15,7 @@ export function BrandLogo({ size = "md", tone = "light" }: { size?: "md" | "sm";
       >
         <HardDrive className={isSmall ? "size-3.5" : "size-4"} />
       </span>
-      <span className={`text-lg font-semibold tracking-tight ${tone === "dark" ? "hidden text-primary-foreground lg:inline" : "text-foreground"}`}>
+      <span className={`text-lg font-semibold tracking-tight ${tone === "dark" ? "text-primary-foreground" : "text-foreground"}`}>
         Killobyte
       </span>
     </Link>
@@ -37,7 +37,7 @@ export function SiteHeader() {
           </nav>
           <div className="flex h-12 items-center gap-3 rounded-xl bg-background px-3 shadow-sm sm:px-4 lg:gap-4">
             <Link href="/connect" className="text-sm font-medium text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Sign in</Link>
-            <AnimatedLink href="/connect" className="min-h-8 whitespace-nowrap px-2.5 text-xs sm:px-3 sm:text-sm">Get started</AnimatedLink>
+            <AnimatedLink href="/connect" className="hidden min-h-8 whitespace-nowrap px-2.5 text-xs sm:inline-flex sm:px-3 sm:text-sm">Get started</AnimatedLink>
           </div>
         </div>
       </div>
