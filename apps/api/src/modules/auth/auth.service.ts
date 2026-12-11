@@ -76,6 +76,15 @@ function readDriveGrant(tokens: {
   };
 }
 
+// Records why a Drive connection was refused (an unticked permission or no long-lived token), without any token value.
+function logMissingDriveGrant(tokens: { scope?: string | null | undefined; refresh_token?: string | null | undefined }, driveAccess: DriveAccessMode) {
+  const grantedScopes = tokens.scope?.trim().split(/\s+/).map((scope) => scope.replace("https://www.googleapis.com/auth/", "")) ?? [];
+  console.warn(
+    `Drive grant refused (${driveAccess} access): Google granted [${grantedScopes.join(", ")}]; `
+    + `refresh token ${tokens.refresh_token ? "present" : "missing"}.`,
+  );
+}
+
 // Checks that the verified Google token belongs to this attempt and maps it to a Killobyte user.
 async function completeGoogleSignIn(
   redirectUri: string,
@@ -105,7 +114,10 @@ async function completeGoogleSignIn(
     plan: profile.plan === "premium" ? "premium" : "free",
   };
   const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens, attempt.driveAccess ?? "full") : null;
-  if (attempt.expectedUserId && !driveGrant) throw new Error("DriveGrantMissing");
+  if (attempt.expectedUserId && !driveGrant) {
+    logMissingDriveGrant(tokens, attempt.driveAccess ?? "full");
+    throw new Error("DriveGrantMissing");
+  }
   if (driveGrant) {
     await driveCredentialService.storeRefreshToken(user.id, driveGrant.refreshToken, driveGrant.scopes, driveGrant.canUpload);
   }

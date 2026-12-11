@@ -34,6 +34,7 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
       // Re-reads the grant before each image so a disconnect takes effect during a batch.
       const connection = await readDriveConnection(job.userId);
       if (!connection?.canUpload) {
+        console.warn(`Compression job ${job._id} stopped: the user has no usable Drive connection.`);
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
         return;
       }
@@ -57,6 +58,10 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
         }
       } catch (error) {
         if (!driveRequest.isDriveAuthorizationError(error)) throw error;
+        console.warn(
+          `Compression job ${job._id} stopped: Google rejected the Drive grant `
+          + `(status ${driveRequest.readErrorStatus(error) ?? "none"}). The stored credential was cleared.`,
+        );
         await driveCredentialService.forgetDriveConnection(job.userId, refreshToken);
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
         return;
@@ -76,6 +81,8 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
 async function runNextJob(readDriveConnection: ReadDriveConnection) {
   const job = await queueRepository.claimNextJob();
   if (!job) return false;
+  // Shows which API process took the job, since several servers sharing one database can each claim it.
+  console.info(`Compression worker claimed job ${job._id}.`);
   await processClaimedJob(job, readDriveConnection);
   return true;
 }

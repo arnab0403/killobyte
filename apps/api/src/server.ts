@@ -7,6 +7,7 @@ import authSession = require("./modules/auth/auth.session");
 import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
 import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
+import createDrivePickerRouter = require("./modules/drive-picker/drive-picker.routes");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
 import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
@@ -32,7 +33,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/jobs", "/api/local-compression", "/api/free-usage"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/drive-picker", "/api/jobs", "/api/local-compression", "/api/free-usage"];
 
   app.use(cookieParser());
 
@@ -60,6 +61,8 @@ async function startServer() {
   app.use("/api/images", authToken.requireAuthenticatedUser, createImageRouter());
   app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
   app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
+  // Hidden drive.file + Google Picker trial; every route answers 404 unless DRIVE_FILE_TRIAL_ENABLED is true.
+  app.use("/api/drive-picker", authToken.requireAuthenticatedUser, createDrivePickerRouter());
   app.use("/api", createIpUsageRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());

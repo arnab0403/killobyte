@@ -35,6 +35,17 @@ function createDriveClient(refreshToken: string) {
   return googleapis.google.drive({ version: "v3", auth: readAuthClient(refreshToken) });
 }
 
+// Returns a fresh short-lived access token for the browser's Google Picker. It always asks Google for a new one,
+// so access the user removed at Google is noticed now instead of handing the Picker a cached token Google will refuse.
+async function readAccessToken(refreshToken: string) {
+  const auth = readAuthClient(refreshToken);
+  // Dropping the cached access token makes the next call refresh with Google; other users of this client simply refresh too.
+  auth.setCredentials({ refresh_token: refreshToken });
+  const { token } = await auth.getAccessToken();
+  if (!token) throw new Error("Google did not return an access token.");
+  return { accessToken: token, expiresAt: auth.credentials.expiry_date ?? null };
+}
+
 // Drops the credentials held in this process after Drive permission is lost.
 function forgetDriveClient(refreshToken: string) {
   authClients.delete(cacheKey(refreshToken));
@@ -49,4 +60,4 @@ async function revokeRefreshToken(refreshToken: string) {
   }
 }
 
-export = { createDriveClient, forgetDriveClient, revokeRefreshToken };
+export = { createDriveClient, readAccessToken, forgetDriveClient, revokeRefreshToken };
