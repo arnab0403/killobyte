@@ -6,6 +6,8 @@ import createAuthRouter = require("./modules/auth/auth.routes");
 import authSession = require("./modules/auth/auth.session");
 import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
+import betaUserRepository = require("./modules/beta-request/beta-user.repository");
+import createBetaRequestRouter = require("./modules/beta-request/beta-request.routes");
 import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
@@ -23,6 +25,7 @@ async function startServer() {
   try {
     await optimizationRepository.ensureIndexes();
     await ipUsageRepository.ensureIndexes();
+    await betaUserRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
   } catch (error) {
     await client.close();
@@ -61,6 +64,8 @@ async function startServer() {
   app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
   app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
   app.use("/api", createIpUsageRouter());
+  // The beta sign-up is open to visitors without a Google account; the controller checks the website origin.
+  app.use("/api/beta", createBetaRequestRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());
 

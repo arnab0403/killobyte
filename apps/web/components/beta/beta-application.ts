@@ -1,4 +1,4 @@
-import { LEGAL_DETAILS } from "@/components/legal/legal-details";
+import type { BetaRequestPayload } from "@/lib/api/beta-request";
 
 export type BetaApplication = {
   fullName: string;
@@ -41,21 +41,19 @@ export function validateBetaApplication(application: BetaApplication): BetaAppli
   return errors;
 }
 
-// Builds a pre-filled email to the Killobyte team, since beta sign-ups are handled by email rather than stored by the app.
-export function buildBetaApplicationEmailUrl(application: BetaApplication) {
-  const githubUsername = normalizeGithubUsername(application.githubUsername);
-  const role = application.wantsToContribute ? "Beta user and contributor" : "Beta user";
-  const subject = `Beta sign-up: ${application.fullName.trim()}`;
-  const body = [
-    "Hi Killobyte team,",
-    "",
-    "I would like to join the Killobyte beta.",
-    "",
-    `Name: ${application.fullName.trim()}`,
-    `Email: ${application.email.trim()}`,
-    `GitHub: https://github.com/${githubUsername}`,
-    `Joining as: ${role}`,
-  ].join("\n");
+export const BETA_CODE_LENGTH = 6;
 
-  return `mailto:${LEGAL_DETAILS.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+// Keeps only the digits of a typed or pasted code, so "123 456" and "123-456" both work.
+export function normalizeBetaCode(rawValue: string) {
+  return rawValue.replace(/\D/g, "").slice(0, BETA_CODE_LENGTH);
+}
+
+// Builds the exact payload the API expects, with the name, email and GitHub username tidied.
+export function toBetaRequestPayload(application: BetaApplication): BetaRequestPayload {
+  return {
+    fullName: application.fullName.trim(),
+    email: application.email.trim(),
+    githubUsername: normalizeGithubUsername(application.githubUsername),
+    wantsToContribute: application.wantsToContribute,
+  };
 }

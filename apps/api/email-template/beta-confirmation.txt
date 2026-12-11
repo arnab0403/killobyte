@@ -1,0 +1,10 @@
+Hi {{name}},
+
+Thanks for requesting access to the Killobyte beta, the tool that frees up your Google Drive storage by optimising your images.
+
+We've received your request. You'll get access within 2 to 24 hours, and we'll email you the login details and how to get started as soon as it's ready.
+
+Thanks for being one of our early users!
+
+Regards,
+Killobyte Team
