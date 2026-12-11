@@ -1,0 +1,18 @@
+# Blocks direct pushes to the protected branch so changes reach it only through a reviewed pull request.
+# Git sends one line per pushed ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+
+protected_branch="main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/$protected_branch" ]; then
+    echo ""
+    echo "✋ Direct pushes to '$protected_branch' are not allowed."
+    echo "   Push your work to a feature branch and open a pull request instead:"
+    echo "     git switch -c feature/your-change"
+    echo "     git push -u origin feature/your-change"
+    echo ""
+    exit 1
+  fi
+done
+
+exit 0
