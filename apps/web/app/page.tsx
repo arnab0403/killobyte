@@ -1,19 +1,22 @@
+import { BetaInviteSection } from "@/components/landing/beta-invite-section";
 import { HeroSection } from "@/components/landing/hero-section";
+import { HowItWorksSection } from "@/components/landing/how-it-works-section";
+import { PrivacyPromiseSection } from "@/components/landing/privacy-promise-section";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
-import { IconRail } from "@/components/navigation/icon-rail";
-import { RailSignInLink } from "@/components/navigation/icon-rail-nav";
 
-// Presents the home upload workflow within a single viewport.
+// Presents the full-height upload stage on a fully dark page, then scrolls through how it works, privacy promises, and the beta invite.
 export default function Home() {
   return (
-    <>
-      <IconRail footer={<RailSignInLink />} />
-      <div className="h-svh overflow-clip md:pl-20">
-        <SiteHeader />
-        <main className="h-full w-full bg-background">
-          <HeroSection />
-        </main>
-      </div>
-    </>
+    <div className="w-full bg-neutral">
+      <SiteHeader />
+      <main className="w-full bg-neutral">
+        <HeroSection />
+        <HowItWorksSection />
+        <PrivacyPromiseSection />
+        <BetaInviteSection />
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

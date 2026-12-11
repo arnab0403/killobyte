@@ -1,0 +1,156 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { AnimatedButton } from "@/components/motion/animated-action";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  buildBetaApplicationEmailUrl,
+  EMPTY_BETA_APPLICATION,
+  normalizeGithubUsername,
+  validateBetaApplication,
+  type BetaApplication,
+  type BetaApplicationErrors,
+} from "./beta-application";
+import { BetaSignupSuccess } from "./beta-signup-success";
+
+const INPUT_CLASSES = "h-11 rounded-xl bg-background px-3.5 text-[15px] md:text-[15px]";
+
+type TextFieldName = keyof BetaApplicationErrors;
+
+// Collects a beta sign-up (name, email, GitHub, contributor interest) and hands it off as a pre-filled email.
+export function BetaSignupForm() {
+  const [application, setApplication] = useState<BetaApplication>(EMPTY_BETA_APPLICATION);
+  const [errors, setErrors] = useState<BetaApplicationErrors>({});
+  const [isEmailReady, setIsEmailReady] = useState(false);
+
+  // Stores a typed value and clears that field's error so feedback disappears as soon as it is fixed.
+  function updateTextField(fieldName: TextFieldName, value: string) {
+    setApplication((current) => ({ ...current, [fieldName]: value }));
+    setErrors((current) => ({ ...current, [fieldName]: undefined }));
+  }
+
+  // Turns a pasted profile link or @handle into the bare username so it reads correctly beside the github.com/ prefix.
+  function tidyGithubUsername() {
+    setApplication((current) => ({ ...current, githubUsername: normalizeGithubUsername(current.githubUsername) }));
+  }
+
+  // Opens the visitor's email app with the sign-up written out and ready to send.
+  function openApplicationEmail() {
+    window.location.href = buildBetaApplicationEmailUrl(application);
+  }
+
+  // Validates every field, focuses the first problem, or moves on to the email hand-off.
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validationErrors = validateBetaApplication(application);
+    setErrors(validationErrors);
+
+    const firstInvalidField = Object.keys(validationErrors)[0];
+    if (firstInvalidField) {
+      document.getElementById(`beta-${firstInvalidField}`)?.focus();
+      return;
+    }
+
+    openApplicationEmail();
+    setIsEmailReady(true);
+  }
+
+  if (isEmailReady) {
+    return (
+      <BetaSignupSuccess
+        firstName={application.fullName.trim().split(/\s+/)[0]}
+        onReopenEmail={openApplicationEmail}
+        onEditDetails={() => setIsEmailReady(false)}
+      />
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <FieldGroup className="gap-5">
+        <Field data-invalid={Boolean(errors.fullName)}>
+          <FieldLabel htmlFor="beta-fullName">Full name</FieldLabel>
+          <Input
+            id="beta-fullName"
+            name="fullName"
+            autoComplete="name"
+            placeholder="Ada Lovelace"
+            value={application.fullName}
+            onChange={(event) => updateTextField("fullName", event.target.value)}
+            aria-invalid={Boolean(errors.fullName)}
+            className={INPUT_CLASSES}
+          />
+          {errors.fullName && <FieldError>{errors.fullName}</FieldError>}
+        </Field>
+
+        <Field data-invalid={Boolean(errors.email)}>
+          <FieldLabel htmlFor="beta-email">Email</FieldLabel>
+          <Input
+            id="beta-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={application.email}
+            onChange={(event) => updateTextField("email", event.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            className={INPUT_CLASSES}
+          />
+          {errors.email ? <FieldError>{errors.email}</FieldError> : <FieldDescription>We will only use this to contact you about the beta.</FieldDescription>}
+        </Field>
+
+        <Field data-invalid={Boolean(errors.githubUsername)}>
+          <FieldLabel htmlFor="beta-githubUsername">GitHub username</FieldLabel>
+          <div className="relative">
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-[13px] text-muted-foreground">
+              github.com/
+            </span>
+            <Input
+              id="beta-githubUsername"
+              name="githubUsername"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="your-username"
+              value={application.githubUsername}
+              onChange={(event) => updateTextField("githubUsername", event.target.value)}
+              onBlur={tidyGithubUsername}
+              aria-invalid={Boolean(errors.githubUsername)}
+              className={`${INPUT_CLASSES} pl-26`}
+            />
+          </div>
+          {errors.githubUsername ? <FieldError>{errors.githubUsername}</FieldError> : <FieldDescription>Pasting your profile link works too.</FieldDescription>}
+        </Field>
+
+        <FieldLabel htmlFor="beta-wantsToContribute" className="rounded-xl! bg-background has-data-checked:border-accent/40 has-data-checked:bg-accent/5">
+          <Field orientation="horizontal">
+            <Checkbox
+              id="beta-wantsToContribute"
+              name="wantsToContribute"
+              checked={application.wantsToContribute}
+              onCheckedChange={(checked) => setApplication((current) => ({ ...current, wantsToContribute: checked === true }))}
+              className="data-checked:border-accent data-checked:bg-accent"
+            />
+            <FieldContent>
+              <span className="text-sm font-semibold text-foreground">I would also like to contribute</span>
+              <FieldDescription>Code, design, testing, or ideas. We will reach out with ways to help.</FieldDescription>
+            </FieldContent>
+          </Field>
+        </FieldLabel>
+      </FieldGroup>
+
+      <div className="flex flex-col gap-3">
+        <AnimatedButton type="submit" className="group min-h-12 w-full text-base">
+          Join the beta
+          <ArrowRight aria-hidden="true" className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+        </AnimatedButton>
+        <p className="text-center text-xs leading-5 text-muted-foreground">
+          Submitting opens your email app with your sign-up ready to send. Nothing is stored until you send it.
+        </p>
+      </div>
+    </form>
+  );
+}

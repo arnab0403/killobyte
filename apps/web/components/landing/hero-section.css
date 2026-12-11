@@ -23,4 +23,8 @@
   .home-stage-content #drag-drop-zone > div:first-child > * {
     min-height: 5.5rem;
   }
+
+  .hero-scroll-cue {
+    display: none;
+  }
 }
