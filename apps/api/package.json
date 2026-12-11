@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:integration": "tsx test/optimization.integration.test.ts",
     "test:ip-usage": "tsx test/ip-usage.integration.test.ts",
+    "test:beta-request": "tsx test/beta-request.integration.test.ts",
     "test:image-pagination": "tsx test/image-pagination.test.ts",
     "test:auth": "tsx test/auth.token.test.ts",
     "test:drive-credential": "tsx test/drive-credential.test.ts",
