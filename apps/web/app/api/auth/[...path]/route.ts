@@ -18,8 +18,11 @@ async function proxySignIn(request: NextRequest, path: string) {
       }
     }
     if (path === "google/drive") {
-      const jobId = request.nextUrl.searchParams.get("jobId");
-      if (jobId) backendUrl.searchParams.set("jobId", jobId);
+      // jobId returns a reconnected user to their job; access=file starts the per-file Drive trial.
+      for (const key of ["jobId", "access"]) {
+        const value = request.nextUrl.searchParams.get(key);
+        if (value) backendUrl.searchParams.set(key, value);
+      }
     }
 
     const headers = new Headers({ "X-Forwarded-Proto": request.nextUrl.protocol.slice(0, -1) });

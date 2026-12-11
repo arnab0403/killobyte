@@ -4,7 +4,7 @@ import driveCredentialService = require("../drive-credential/drive-credential.se
 import driveClient = require("../shared/drive-client");
 import userRepository = require("../user/user.repository");
 import type { DriveConnection } from "../drive-credential/drive-credential.types";
-import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
+import type { AuthUser, DriveAccessMode, GoogleSignInAttempt } from "./auth.types";
 
 const googleIdentityScopes = ["openid", "email", "profile"];
 // Allows reading files so their thumbnails can be shown and their contents compressed.
@@ -13,16 +13,27 @@ const driveReadScope = "https://www.googleapis.com/auth/drive.readonly";
 const driveFileScope = "https://www.googleapis.com/auth/drive.file";
 const signInAttemptLifetimeMs = 10 * 60_000;
 
+type SignInOptions = {
+  loginHint?: string;
+  driveAccess?: DriveAccessMode;
+};
+
+// Chooses the Google permissions for identity-only sign-in, the full Drive flow, or the per-file trial.
+function selectScopes(includeDrive: boolean, driveAccess: DriveAccessMode) {
+  if (!includeDrive) return googleIdentityScopes;
+  if (driveAccess === "file") return [...googleIdentityScopes, driveFileScope];
+  return [...googleIdentityScopes, driveReadScope, driveFileScope];
+}
+
 // Prepares a Google login; a known account can skip the chooser during the Drive step.
-async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean, loginHint?: string) {
+async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean, options: SignInOptions = {}) {
+  const { loginHint, driveAccess = "full" } = options;
   // State matches the callback to this browser. Nonce matches the ID token to this attempt.
   const state = crypto.randomBytes(32).toString("hex");
   const nonce = crypto.randomBytes(32).toString("hex");
   const { url, codeVerifier } = await authRepository.createGoogleAuthorization({
     redirectUri,
-    scopes: includeDrive
-      ? [...googleIdentityScopes, driveReadScope, driveFileScope]
-      : googleIdentityScopes,
+    scopes: selectScopes(includeDrive, driveAccess),
     state,
     nonce,
     offlineAccess: includeDrive,
@@ -31,6 +42,7 @@ async function beginGoogleSignIn(redirectUri: string, includeDrive: boolean, log
 
   // PKCE uses the saved verifier during the code exchange to prove this app started the request.
   const attempt: GoogleSignInAttempt = { state, nonce, codeVerifier, startedAt: Date.now() };
+  if (includeDrive && driveAccess === "file") attempt.driveAccess = "file";
   return { url, attempt };
 }
 
@@ -44,14 +56,16 @@ function matchesSignInAttempt(
   );
 }
 
-// Accepts a long-lived grant only when Google returned permission to read Drive.
+// Accepts a long-lived grant only when Google returned the Drive permission the attempt asked for:
+// reading every file in the full flow, or per-file access in the trial.
 function readDriveGrant(tokens: {
   scope?: string | undefined;
   refresh_token?: string | null | undefined;
-}): (DriveConnection & { scopes: string[] }) | null {
+}, driveAccess: DriveAccessMode = "full"): (DriveConnection & { scopes: string[] }) | null {
   const scopes = tokens.scope?.trim().split(/\s+/) ?? [];
   const refreshToken = tokens.refresh_token;
-  if (!scopes.includes(driveReadScope) || !refreshToken?.trim()) {
+  const requiredScope = driveAccess === "file" ? driveFileScope : driveReadScope;
+  if (!scopes.includes(requiredScope) || !refreshToken?.trim()) {
     return null;
   }
 
@@ -90,7 +104,7 @@ async function completeGoogleSignIn(
     avatarUrl: profile.avatarUrl,
     plan: profile.plan === "premium" ? "premium" : "free",
   };
-  const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens) : null;
+  const driveGrant = attempt.expectedUserId ? readDriveGrant(tokens, attempt.driveAccess ?? "full") : null;
   if (attempt.expectedUserId && !driveGrant) throw new Error("DriveGrantMissing");
   if (driveGrant) {
     await driveCredentialService.storeRefreshToken(user.id, driveGrant.refreshToken, driveGrant.scopes, driveGrant.canUpload);
@@ -124,4 +138,12 @@ async function disconnectDrive(userId: string) {
   await driveCredentialService.forgetDriveConnection(userId, connection.refreshToken);
 }
 
-export = { beginGoogleSignIn, matchesSignInAttempt, completeGoogleSignIn, describeDriveConnection, needsDriveConnection, disconnectDrive };
+export = {
+  beginGoogleSignIn,
+  matchesSignInAttempt,
+  readDriveGrant,
+  completeGoogleSignIn,
+  describeDriveConnection,
+  needsDriveConnection,
+  disconnectDrive,
+};

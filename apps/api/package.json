@@ -14,6 +14,7 @@
     "test:image-pagination": "tsx test/image-pagination.test.ts",
     "test:auth": "tsx test/auth.token.test.ts",
     "test:drive-credential": "tsx test/drive-credential.test.ts",
+    "test:drive-access": "tsx test/drive-access.test.ts",
     "test:auth:integration": "tsx test/auth.integration.test.ts",
     "test:smoke": "node --env-file-if-exists=.env --import tsx test/signed-in-flow.smoke.ts",
     "build": "tsc",
