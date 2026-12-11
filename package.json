@@ -13,7 +13,7 @@
     "build:api": "npm run build -w @killobyte/api",
     "start:api": "npm run start -w @killobyte/api",
     "lint": "npm run lint -w @killobyte/web",
-    "prepare": "husky"
+    "prepare": "node .husky/install.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7"
