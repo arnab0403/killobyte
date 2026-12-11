@@ -20,7 +20,6 @@ export function HeroHeadline() {
         <span className="block">Keep originals.</span>
       </motion.h1>
       <motion.p
-        id="how-it-works"
         {...INTRO_ENTRANCE}
         transition={{ ...INTRO_TRANSITION, delay: 0.18 }}
         className={`mt-6 max-w-xl text-base text-[var(--border-strong)] md:text-lg ${REDUCED_MOTION_CLASSES}`}
