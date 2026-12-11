@@ -13,6 +13,8 @@ FROM workspace AS runtime
 ENV NODE_ENV=production
 RUN npm ci --workspace @killobyte/api --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/apps/api/dist ./apps/api/dist
+# The email templates are read at runtime from apps/api/email-template.
+COPY apps/api/email-template ./apps/api/email-template
 WORKDIR /app/apps/api
 USER node
 EXPOSE 5001
