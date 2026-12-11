@@ -1,3 +1,8 @@
+/* Dissolves tiles that run past the hero's bottom edge instead of cutting them off at the next section. */
+.hero-floating-tiles {
+  mask-image: linear-gradient(to bottom, black 86%, transparent 100%);
+}
+
 .hero-floating-tile {
   animation: hero-tile-float 7s ease-in-out infinite alternate;
 }

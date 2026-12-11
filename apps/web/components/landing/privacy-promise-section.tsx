@@ -10,6 +10,7 @@ import {
   DARK_STAGE_EYEBROW_CLASSES,
   DARK_STAGE_HEADING_CLASSES,
   DARK_STAGE_ICON_BADGE_CLASSES,
+  DARK_STAGE_DIVIDER_CLASSES,
   DARK_STAGE_SECTION_CLASSES,
   DarkStageBackdrop,
 } from "./dark-stage";
@@ -99,7 +100,7 @@ function PrivacyPromiseCard({ promise }: { promise: (typeof PRIVACY_PROMISES)[nu
 // Reassures visitors about how their Drive data is handled before they connect it.
 export function PrivacyPromiseSection() {
   return (
-    <section id="privacy" className={`scroll-mt-20 ${DARK_STAGE_SECTION_CLASSES}`}>
+    <section id="privacy" className={`scroll-mt-20 ${DARK_STAGE_SECTION_CLASSES} ${DARK_STAGE_DIVIDER_CLASSES}`}>
       <DarkStageBackdrop glow="left" showDotGrid />
       <div className="relative mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,24rem)_1fr] lg:gap-16">
         <RiseIn revealOnScroll className="lg:sticky lg:top-28 lg:self-start">

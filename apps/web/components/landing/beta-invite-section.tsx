@@ -1,7 +1,7 @@
 import { ArrowRight, GitPullRequest, MessageSquareText, Sparkles } from "lucide-react";
 import { AnimatedLink } from "@/components/motion/animated-action";
 import { RiseIn } from "@/components/motion/rise-in";
-import { DARK_STAGE_SECTION_CLASSES, DarkStageBackdrop } from "./dark-stage";
+import { DARK_STAGE_DIVIDER_CLASSES, DARK_STAGE_SECTION_CLASSES, DarkStageBackdrop } from "./dark-stage";
 
 const BETA_PERKS = [
   {
@@ -57,7 +57,7 @@ function BetaPerkItem({ perk }: { perk: (typeof BETA_PERKS)[number] }) {
 // Closes the dark home page with a bright card inviting visitors to join the beta, as users or as contributors.
 export function BetaInviteSection() {
   return (
-    <section id="beta" className={`scroll-mt-20 ${DARK_STAGE_SECTION_CLASSES}`}>
+    <section id="beta" className={`scroll-mt-20 ${DARK_STAGE_SECTION_CLASSES} ${DARK_STAGE_DIVIDER_CLASSES}`}>
       <DarkStageBackdrop glow="bottomCenter" />
       <RiseIn
         revealOnScroll

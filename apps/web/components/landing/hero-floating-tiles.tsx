@@ -1,30 +1,27 @@
-import { Folder } from "lucide-react";
-import Image from "next/image";
+import { Folder, ShieldCheck } from "lucide-react";
 import "./hero-floating-tiles.css";
 
 type FloatingTile = {
-  kind: "format" | "photo" | "folder" | "savings";
+  kind: "format" | "folder" | "savings" | "privacy";
   label: string;
+  detail?: string;
   className: string;
   rotation: string;
   tint: string;
   visibleFrom: "md" | "lg";
-  imageSrc?: string;
 };
 
-// Photos: Brooke Balentine, https://unsplash.com/photos/a-vase-of-flowers-sits-on-a-windowsill-E1CiRfMpNdE
-// Katie Mukhina, https://unsplash.com/photos/dramatic-sunset-over-a-rocky-mountain-landscape-XwTdNWEzoR8
+// Format tiles show only the types Killobyte can compress (JPEG, PNG, WebP, TIFF), so the hero never promises unsupported formats.
 const FLOATING_TILES: FloatingTile[] = [
-  { kind: "photo", label: ".jpg", className: "top-[-7%] left-[39%] h-72 w-72", rotation: "-rotate-6", tint: "", visibleFrom: "lg", imageSrc: "/landing/hero-photo-interior.jpg" },
   { kind: "format", label: ".webp", className: "top-[18%] right-[6%]", rotation: "rotate-6", tint: "bg-[color-mix(in_srgb,var(--accent)_30%,white)] text-accent", visibleFrom: "md" },
+  { kind: "format", label: ".jpeg", className: "top-[40%] right-[5%]", rotation: "rotate-3", tint: "bg-[color-mix(in_srgb,var(--accent)_30%,white)] text-accent", visibleFrom: "md" },
   { kind: "format", label: ".tiff", className: "top-[31%] right-[18%]", rotation: "-rotate-6", tint: "bg-[color-mix(in_srgb,var(--destructive)_25%,white)] text-destructive", visibleFrom: "md" },
   { kind: "folder", label: "Drive / Photos", className: "bottom-[7%] left-[30%]", rotation: "-rotate-3", tint: "", visibleFrom: "lg" },
-  { kind: "format", label: ".heic", className: "bottom-[12%] left-[49%]", rotation: "rotate-3", tint: "bg-[color-mix(in_srgb,var(--accent)_30%,white)] text-accent", visibleFrom: "md" },
-  { kind: "photo", label: "−82%", className: "bottom-[-18%] right-[17%] h-80 w-[28rem]", rotation: "rotate-3", tint: "", visibleFrom: "lg", imageSrc: "/landing/hero-photo-landscape.jpg" },
+  { kind: "privacy", label: "Your image stays yours", detail: "We never store your images.", className: "top-[14%] left-[50%]", rotation: "rotate-2", tint: "", visibleFrom: "lg" },
   { kind: "savings", label: "Savings", className: "bottom-[7%] right-[-4%]", rotation: "rotate-6", tint: "", visibleFrom: "lg" },
 ];
 
-// Shows a decorative format, photo, folder, or savings example behind the hero copy.
+// Shows a decorative format, folder, savings, or privacy example behind the hero copy.
 function FloatingTileView({ tile }: { tile: FloatingTile }) {
   const visibility = tile.visibleFrom === "lg" ? "hidden lg:block" : "hidden md:block";
 
@@ -34,16 +31,21 @@ function FloatingTileView({ tile }: { tile: FloatingTile }) {
         {tile.kind === "format" && (
           <div className={`flex size-28 items-center justify-center rounded-xl text-3xl font-semibold shadow-xl lg:size-32 ${tile.tint}`}>{tile.label}</div>
         )}
-        {tile.kind === "photo" && tile.imageSrc && (
-          <div className="relative size-full overflow-hidden rounded-2xl shadow-2xl">
-            <Image src={tile.imageSrc} alt="" fill sizes={tile.label === ".jpg" ? "288px" : "448px"} className="object-cover" />
-            <span className={`absolute rounded-full bg-neutral/80 px-3 py-1 text-sm text-primary-foreground ${tile.label === ".jpg" ? "bottom-3 left-3" : "right-3 top-3"}`}>{tile.label}</span>
-          </div>
-        )}
         {tile.kind === "folder" && (
           <div className="flex flex-col items-center gap-1">
             <Folder className="size-32 fill-accent text-accent" />
             <span className="rounded-xl bg-background px-4 py-1.5 text-base font-medium text-foreground">{tile.label}</span>
+          </div>
+        )}
+        {tile.kind === "privacy" && (
+          <div className="flex w-64 items-start gap-3 rounded-2xl bg-background p-4 shadow-xl">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--accent)_12%,white)]">
+              <ShieldCheck className="size-5 ui-accent-ink" />
+            </span>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold text-foreground">{tile.label}</span>
+              <span className="text-xs leading-5 text-secondary">{tile.detail}</span>
+            </div>
           </div>
         )}
         {tile.kind === "savings" && (

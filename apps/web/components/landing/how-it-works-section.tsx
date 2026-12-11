@@ -32,7 +32,7 @@ const WORKFLOW_STEPS = [
 export function HowItWorksSection() {
   return (
     <section id="how-it-works" className={`scroll-mt-20 ${DARK_STAGE_SECTION_CLASSES}`}>
-      <DarkStageBackdrop glow="topRight" />
+      <DarkStageBackdrop glow="right" />
       <div className="relative mx-auto max-w-6xl">
         <RiseIn revealOnScroll className="mb-8">
           <SectionEyebrow className={`mb-1 ${DARK_STAGE_EYEBROW_CLASSES}`}>How it works</SectionEyebrow>
