@@ -1,3 +1,4 @@
+import Image from "next/image";
 import * as motion from "motion/react-client";
 
 const INTRO_ENTRANCE = {
@@ -16,8 +17,19 @@ export function HeroHeadline() {
         transition={INTRO_TRANSITION}
         className={`text-[clamp(2.25rem,7.5vw,7rem)] font-extrabold leading-[0.95] tracking-[-0.05em] text-primary-foreground lg:text-[clamp(3rem,5vw,7rem)] ${REDUCED_MOTION_CLASSES}`}
       >
-        <span className="block">Shrink images.</span>
-        <span className="block">Keep originals.</span>
+        <span className="block">
+          Lighter{" "}
+          <Image
+            src="/google-drive.png"
+            alt=""
+            aria-hidden="true"
+            width={512}
+            height={512}
+            className="inline-block h-[0.75em] w-auto align-[-0.05em]"
+          />{" "}
+          Drive.
+        </span>
+        <span className="block">Get more space.</span>
       </motion.h1>
       <motion.p
         {...INTRO_ENTRANCE}
