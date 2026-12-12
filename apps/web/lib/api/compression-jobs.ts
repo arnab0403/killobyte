@@ -3,6 +3,8 @@ import type { DriveApiError, DriveImageResult } from "../drive-types";
 export type CompressionJobStatus = "queued" | "running" | "completed" | "partial" | "failed";
 export type CompressionJobImage = { id: string; name: string };
 export type CompressionJobError = { message: string; needsReconnect: boolean };
+// Where a job's originals are read from: the user's Drive, or folders shared with Killobyte.
+export type CompressionJobSource = "drive" | "shared-folder";
 
 export type CompressionJobSummary = {
   _id: string;
@@ -33,12 +35,15 @@ export function isActiveCompressionJob(status: CompressionJobStatus) {
   return status === "queued" || status === "running";
 }
 
-// Submits a whole gallery selection and returns its durable job ID.
-export async function startCompressionJob(images: CompressionJobImage[]): Promise<{ jobId: string } | { error: CompressionJobError }> {
+// Submits a whole selection and returns its durable job ID; shared-folder selections say so with their source.
+export async function startCompressionJob(
+  images: CompressionJobImage[],
+  source: CompressionJobSource = "drive",
+): Promise<{ jobId: string } | { error: CompressionJobError }> {
   const response = await fetch("/api/drive/image-compression/jobs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ images }),
+    body: JSON.stringify(source === "drive" ? { images } : { images, source }),
   });
 
   if (response.ok) return (await response.json()) as { jobId: string };

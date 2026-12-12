@@ -9,7 +9,7 @@ export type GoogleSignInAttempt = {
   startedAt: number;
   expectedUserId?: string;
   returnJobId?: string;
-  // Set only for the per-file trial; a missing value means the full Drive flow.
+  // Set only for the shared-folder trial's per-file connection; a missing value means the full Drive flow.
   driveAccess?: DriveAccessMode;
 };
 

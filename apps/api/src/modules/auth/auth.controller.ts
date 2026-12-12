@@ -2,7 +2,7 @@ import util = require("node:util");
 import authService = require("./auth.service");
 import authToken = require("./auth.token");
 import driveCredentialService = require("../drive-credential/drive-credential.service");
-import driveFileTrial = require("../shared/drive-file-trial");
+import sharedFolderTrial = require("../shared/shared-folder-trial");
 import type { CookieOptions, Request, Response } from "express";
 import type { Session } from "express-session";
 import type { AuthUser, DriveAccessMode, GoogleSignInAttempt } from "./auth.types";
@@ -39,10 +39,11 @@ function describeDriveFailure(callbackError: unknown) {
   return "failed";
 }
 
-// Reads which Drive permission the connect link asks for, allowing per-file access only while the trial is on.
+// Reads which Drive permission the connect link asks for. Per-file access exists only while the shared-folder
+// trial is on, because that flow saves compressed copies with it.
 function readRequestedDriveAccess(access: unknown): DriveAccessMode | null {
   if (access === undefined || access === "full") return "full";
-  if (access === "file" && driveFileTrial.isDriveFileTrialEnabled()) return "file";
+  if (access === "file" && sharedFolderTrial.isSharedFolderTrialEnabled()) return "file";
   return null;
 }
 
@@ -56,12 +57,13 @@ function createAuthController({
   const connectUrl = new URL("/connect", webOrigin).href;
   const dashboardUrl = new URL("/dashboard", webOrigin).href;
   const galleryUrl = new URL("/gallery", webOrigin).href;
-  const pickerTrialUrl = new URL("/gallery/picker", webOrigin).href;
+  const sharedFoldersUrl = new URL("/gallery/shared", webOrigin).href;
 
-  // Picks where a successful Drive connection lands: the interrupted job, the trial picker, or the gallery.
+  // Picks where a successful Drive connection lands: the interrupted job, the shared-folder page for a
+  // per-file connection, or the gallery.
   function chooseDriveDestination(attempt: GoogleSignInAttempt) {
     if (attempt.returnJobId) return new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href;
-    if (attempt.driveAccess === "file") return pickerTrialUrl;
+    if (attempt.driveAccess === "file") return sharedFoldersUrl;
     return galleryUrl;
   }
 
@@ -95,7 +97,7 @@ function createAuthController({
   }
 
   // Starts a sign-in that also asks permission to view Drive images and save compressed copies.
-  // `?access=file` asks only for per-file access, and exists only while the trial is switched on.
+  // `?access=file` asks only for per-file access, and exists only while the shared-folder trial is switched on.
   async function startDriveConnect(request: Request, response: Response) {
     if (!request.authUser) {
       response.redirect(connectUrl);

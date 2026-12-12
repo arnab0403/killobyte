@@ -11,3 +11,4 @@
 **/credential.json
 **/token.json
 **/*.pem
+**/service-account.json

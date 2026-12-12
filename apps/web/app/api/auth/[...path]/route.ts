@@ -18,7 +18,7 @@ async function proxySignIn(request: NextRequest, path: string) {
       }
     }
     if (path === "google/drive") {
-      // jobId returns a reconnected user to their job; access=file starts the per-file Drive trial.
+      // jobId returns a reconnected user to their job; access=file starts the shared-folder trial's per-file connection.
       for (const key of ["jobId", "access"]) {
         const value = request.nextUrl.searchParams.get(key);
         if (value) backendUrl.searchParams.set(key, value);

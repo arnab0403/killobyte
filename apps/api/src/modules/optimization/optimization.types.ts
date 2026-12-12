@@ -30,9 +30,13 @@ export type OptimizationJobRecord = {
   error?: JobError;
   active?: true;
   queue?: JobQueue;
+  // Absent on ordinary jobs; "shared-folder" jobs read originals through Killobyte's service account.
+  source?: JobSource;
 };
 
 export type JobImage = { id: string; name: string };
+// Where a job's originals are read from: the user's own Drive grant, or folders shared with the service account.
+export type JobSource = "drive" | "shared-folder";
 export type JobError = { message: string; needsReconnect: boolean };
 
 // Internal worker ownership and a reference to the encrypted Drive session.

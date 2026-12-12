@@ -52,7 +52,9 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
 
       let result;
       try {
-        result = await compressionService.compressImage(refreshToken, image.id, readOutputFolder, checkLeaseBeforeSave);
+        result = await compressionService.compressImage(
+          refreshToken, image.id, readOutputFolder, checkLeaseBeforeSave, job.source ?? "drive",
+        );
         if (result.success) {
           await optimizationService.trackSavedCopy(job.userId, job._id, result);
         }
