@@ -21,6 +21,19 @@ Local uploads have a lifetime allowance of 10 successful images per IP address; 
 
 For production visitor tracking and local upload limits, set `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for` on the Vercel web project. Set `WEB_PROXY_SHARED_SECRET` to the same long random value in the Vercel web project and `/etc/killobyte/api.env`, then redeploy the web project and recreate the API container. The web proxy sends the client IP only after reading that trusted ingress header; the API accepts it only with the matching secret. Without these settings, visitor and free-usage requests return `ClientIpUnavailable` rather than recording the Docker gateway address. An existing `172.17.0.1` visitor document is historical data and will not split into individual visitors automatically.
 
+### Where anonymous uploads are compressed
+
+`COMPRESSOR_MODE` chooses where anonymous uploads are compressed. `local`, the default, uses sharp in this process. `remote` sends each image to the home compressor ([`apps/compressor`](../compressor/README.md)) over the WireGuard tunnel. Drive jobs still compress in this process in both modes.
+
+For `remote`, set these in `/etc/killobyte/api.env` and recreate the API container:
+
+- `COMPRESSOR_MODE=remote`
+- `COMPRESSOR_URL=http://10.77.0.2:6001`
+- `COMPRESSOR_SECRET`, the same value as in `/etc/killobyte/compressor.env` on the home server
+- `COMPRESSOR_TIMEOUT_MS`, optional, default `60000`
+
+The API refuses to start when these are missing or invalid. When the compressor is busy, the API waits and retries up to three times. When it is still busy, offline, or rejects the secret, the visitor gets `503 CompressorBusy` or `503 CompressorUnavailable` and keeps the free upload. An image the compressor refuses, for example because a copy would not be smaller, gets `422 CompressionFailed` as before. To go back, set `COMPRESSOR_MODE=local` and recreate the container.
+
 ## Checks
 
 - `npm run typecheck --workspace @killobyte/api`
@@ -30,6 +43,7 @@ For production visitor tracking and local upload limits, set `TRUSTED_CLIENT_IP_
 - `npm run test:ip-usage --workspace @killobyte/api` checks unique visitors, concurrent quota reservations, the tenth-image cap, and premium bypass with a disposable database.
 - `npm run test:beta-request --workspace @killobyte/api` checks the beta one-time code flow with a fake Resend: wrong codes send nothing, a right code sends the confirmation and admin emails once, and the resend, attempt and per-IP limits hold.
 - `npm run test:drive-credential --workspace @killobyte/api` checks Drive credential encryption and revocation handling.
+- `npm run test:compressor-client --workspace @killobyte/api` checks how the API reads every answer from the home compressor (copy, refusal, busy, wrong secret, offline, timeout), local mode, and settings validation, against a stand-in compressor.
 - `npm run test:image-pagination --workspace @killobyte/api` checks gallery cursors and page filling against a simulated Drive.
 - `npm run test:auth:integration --workspace @killobyte/api` checks login cookies, fresh MongoDB profile reads, invalid tokens, and logout in a disposable database.
 - `npm run lint --workspace @killobyte/web`

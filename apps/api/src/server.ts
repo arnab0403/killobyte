@@ -14,6 +14,7 @@ import createImageCompressionRouter = require("./modules/image-compression/image
 import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
 import ipUsageRepository = require("./modules/ip-usage/ip-usage.repository");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
+import compressorSettings = require("./modules/compressor/compressor.settings");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
@@ -27,6 +28,7 @@ async function startServer() {
     await ipUsageRepository.ensureIndexes();
     await betaUserRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
+    console.log(`Image compression: ${compressorSettings.assertCompressorConfigured()}`);
   } catch (error) {
     await client.close();
     throw error;

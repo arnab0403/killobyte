@@ -1,5 +1,6 @@
 import assert = require("node:assert/strict");
 import crypto = require("node:crypto");
+import http = require("node:http");
 import test = require("node:test");
 import express = require("express");
 import sharp = require("sharp");
@@ -9,6 +10,7 @@ import repository = require("../src/modules/ip-usage/ip-usage.repository");
 import service = require("../src/modules/ip-usage/ip-usage.service");
 import createLocalCompressionRouter = require("../src/modules/local-compression/local-compression.routes");
 import type { Request } from "express";
+import type { AddressInfo } from "node:net";
 
 const testProxySecret = crypto.randomBytes(32).toString("hex");
 
@@ -54,6 +56,36 @@ function verifyProxyClientIp() {
   }
 }
 
+// Returns a local address where nothing is listening, standing in for a home compressor that is switched off.
+async function findClosedAddress() {
+  const placeholder = http.createServer().listen(0, "127.0.0.1");
+  await new Promise((resolve) => placeholder.once("listening", resolve));
+  const { port } = placeholder.address() as AddressInfo;
+  await new Promise((resolve) => placeholder.close(resolve));
+  return `http://127.0.0.1:${port}`;
+}
+
+// Confirms an offline home compressor gives a clear 503 and does not use up the visitor's free allowance.
+async function verifyOfflineCompressorKeepsAllowance(url: string, headers: Record<string, string>, image: Buffer) {
+  const compressorNames = ["COMPRESSOR_MODE", "COMPRESSOR_URL", "COMPRESSOR_SECRET"] as const;
+  const previous = Object.fromEntries(compressorNames.map((name) => [name, process.env[name]]));
+  try {
+    process.env.COMPRESSOR_MODE = "remote";
+    process.env.COMPRESSOR_URL = await findClosedAddress();
+    process.env.COMPRESSOR_SECRET = crypto.randomBytes(32).toString("base64");
+
+    const offline = await fetch(url, { method: "POST", headers, body: new Uint8Array(image) });
+    assert.equal(offline.status, 503);
+    assert.equal((await offline.json() as { error: string }).error, "CompressorUnavailable");
+    assert.equal((await service.readCompressionAllowance("192.0.2.20", false)).used, 0);
+  } finally {
+    for (const name of compressorNames) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
+}
+
 // Confirms the real upload route blocks the eleventh image and lets a premium account continue.
 async function verifyUploadLimit() {
   const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
@@ -85,6 +117,8 @@ async function verifyUploadLimit() {
     assert.equal(unverified.status, 503);
     await unverified.arrayBuffer();
     const proxyHeaders = { ...headers, "X-Killobyte-Proxy-Secret": testProxySecret };
+
+    await verifyOfflineCompressorKeepsAllowance(url, proxyHeaders, image);
 
     for (let index = 0; index < 10; index += 1) {
       const response = await fetch(url, { method: "POST", headers: proxyHeaders, body: image });
