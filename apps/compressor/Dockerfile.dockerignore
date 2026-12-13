@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!apps/
+!apps/compressor/
+!apps/compressor/package.json
+!apps/compressor/tsconfig.json
+!apps/compressor/src/
+!apps/compressor/src/**
+**/.env*

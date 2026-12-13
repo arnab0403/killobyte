@@ -12,6 +12,8 @@
     "build": "npm run build -w @killobyte/web",
     "build:api": "npm run build -w @killobyte/api",
     "start:api": "npm run start -w @killobyte/api",
+    "dev:compressor": "npm run dev -w @killobyte/compressor",
+    "build:compressor": "npm run build -w @killobyte/compressor",
     "lint": "npm run lint -w @killobyte/web",
     "prepare": "node .husky/install.mjs"
   },
