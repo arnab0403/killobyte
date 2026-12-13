@@ -1,3 +1,4 @@
+import CompressorUnavailableError = require("../compressor/compressor-unavailable.error");
 import driveCredentialService = require("../drive-credential/drive-credential.service");
 import type { DriveConnection } from "../drive-credential/drive-credential.types";
 import queueRepository = require("../optimization/job-queue.repository");
@@ -13,7 +14,19 @@ const idlePollMs = 1000;
 const heartbeatMs = 15_000;
 const reconnectError = { message: "Reconnect Google Drive to retry the remaining images.", needsReconnect: true };
 
+// A busy compressor frees up within seconds; an offline one usually needs longer, such as a reboot.
+const busyRetryMs = 5_000;
+const offlineRetryMs = 30_000;
+const compressorNotice = "Waiting for the compressor. Compression will continue automatically.";
+
 type ReadDriveConnection = (userId: string) => Promise<DriveConnection | null>;
+
+// Pauses the job without failing the current image, so it resumes by itself once the compressor is back.
+async function waitForCompressor(job: ClaimedJob, reason: "busy" | "offline") {
+  const delayMs = reason === "busy" ? busyRetryMs : offlineRetryMs;
+  console.warn(`Compressor ${reason}: job ${job._id} will retry in ${delayMs / 1000} s.`);
+  await queueRepository.postponeJob(job, delayMs, compressorNotice);
+}
 
 // Processes the unrecorded images of a claimed job serially to bound memory use.
 async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDriveConnection) {
@@ -56,6 +69,10 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
           await optimizationService.trackSavedCopy(job.userId, job._id, result);
         }
       } catch (error) {
+        if (error instanceof CompressorUnavailableError) {
+          await waitForCompressor(job, error.reason);
+          return;
+        }
         if (!driveRequest.isDriveAuthorizationError(error)) throw error;
         await driveCredentialService.forgetDriveConnection(job.userId, refreshToken);
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
