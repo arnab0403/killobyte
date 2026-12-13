@@ -3,6 +3,7 @@ import crypto = require("node:crypto");
 import test = require("node:test");
 import databaseService = require("../src/modules/database/database.service");
 import authService = require("../src/modules/auth/auth.service");
+import CompressorUnavailableError = require("../src/modules/compressor/compressor-unavailable.error");
 import driveCredentialRepository = require("../src/modules/drive-credential/drive-credential.repository");
 import driveCredentialService = require("../src/modules/drive-credential/drive-credential.service");
 import imageRepository = require("../src/modules/image/image.repository");
@@ -117,6 +118,57 @@ async function verifyRevokedQueuedCompression() {
   }
 }
 
+// Verifies that an offline compressor pauses the job without failing images, and that it resumes afterwards.
+async function verifyCompressorOutagePausesJob() {
+  const userId = "google-three";
+  await driveCredentialService.storeRefreshToken(userId, "outage", [], true);
+  const jobId = await queueRepository.enqueueJob(userId, "no-browser-session", [{ id: "outage-1", name: "Outage" }]);
+
+  const offline = test.mock.method(
+    compressionService,
+    "compressImage",
+    // Simulates the home compressor being switched off.
+    async () => {
+      throw new CompressorUnavailableError("offline");
+    },
+  );
+  try {
+    assert.equal(await compressionWorker.runNextJob(driveCredentialService.readDriveConnection), true);
+  } finally {
+    offline.mock.restore();
+  }
+
+  const paused = await optimizationService.readJob(userId, jobId);
+  assert.equal(paused?.status, "running");
+  assert.equal(paused?.results.length, 0);
+  assert.equal(paused?.failed, 0);
+  assert.equal(paused?.currentFileId, undefined);
+  assert.match(paused?.notice ?? "", /Waiting for the compressor/);
+  // The job is held back for a while, so workers do not hammer an offline compressor.
+  assert.equal(await queueRepository.claimNextJob(), null);
+
+  await optimizationRepository.jobs().updateOne({ _id: jobId }, { $set: { "queue.leaseUntil": new Date(0) } });
+  const online = test.mock.method(
+    compressionService,
+    "compressImage",
+    // Simulates the compressor being back and the copy being saved.
+    async (_token: string, imageId: string) => ({
+      success: true, sourceFileId: imageId, outputFileId: `copy-${imageId}`, name: `${imageId}.jpg`,
+      webViewLink: null, originalBytes: 1000, optimizedBytes: 400, savingPercent: 60,
+    }) satisfies CompressionSuccess,
+  );
+  try {
+    assert.equal(await compressionWorker.runNextJob(driveCredentialService.readDriveConnection), true);
+  } finally {
+    online.mock.restore();
+  }
+
+  const finished = await optimizationService.readJob(userId, jobId);
+  assert.equal(finished?.status, "completed");
+  assert.equal(finished?.succeeded, 1);
+  assert.equal(finished?.notice, undefined);
+}
+
 // Checks that filling a gallery batch filters optimized originals and copies per account.
 async function verifyGalleryFiltering() {
   const source = { id: "source-1", name: "original.jpg", mimeType: "image/jpeg" };
@@ -216,6 +268,7 @@ async function verifyOptimizationRecords() {
     await verifyGalleryFiltering();
     await verifyQueuedCompression();
     await verifyRevokedQueuedCompression();
+    await verifyCompressorOutagePausesJob();
     assert.equal(await client.db(dbName).collection("freeCompressionUsage").countDocuments(), 0);
   } finally {
     await client.db(dbName).dropDatabase();

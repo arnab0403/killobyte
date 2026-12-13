@@ -80,6 +80,7 @@ export function CompressionJobProgress({ jobId }: { jobId: string }) {
         {active && <p className="text-sm">You can refresh or leave this page while compression continues.</p>}
         {job.succeeded > 0 && <p className="text-sm">{formatBytes(bytesSaved)} saved in optimized copies.</p>}
         {message && <p role="status" className="text-sm">{message}</p>}
+        {active && job.notice && <p role="status" className="text-sm">{job.notice}</p>}
         {job.error && <p role="alert" className="text-sm text-destructive">{job.error.message}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
         {!active && (

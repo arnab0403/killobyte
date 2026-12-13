@@ -21,9 +21,9 @@ Local uploads have a lifetime allowance of 10 successful images per IP address; 
 
 For production visitor tracking and local upload limits, set `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for` on the Vercel web project. Set `WEB_PROXY_SHARED_SECRET` to the same long random value in the Vercel web project and `/etc/killobyte/api.env`, then redeploy the web project and recreate the API container. The web proxy sends the client IP only after reading that trusted ingress header; the API accepts it only with the matching secret. Without these settings, visitor and free-usage requests return `ClientIpUnavailable` rather than recording the Docker gateway address. An existing `172.17.0.1` visitor document is historical data and will not split into individual visitors automatically.
 
-### Where anonymous uploads are compressed
+### Where images are compressed
 
-`COMPRESSOR_MODE` chooses where anonymous uploads are compressed. `local`, the default, uses sharp in this process. `remote` sends each image to the home compressor ([`apps/compressor`](../compressor/README.md)) over the WireGuard tunnel. Drive jobs still compress in this process in both modes.
+`COMPRESSOR_MODE` chooses where Drive jobs and anonymous uploads are compressed. `local`, the default, uses sharp in this process. `remote` sends each image to the home compressor ([`apps/compressor`](../compressor/README.md)) over the WireGuard tunnel. Drive downloads and uploads, job progress and totals stay in this API either way.
 
 For `remote`, set these in `/etc/killobyte/api.env` and recreate the API container:
 
@@ -32,7 +32,9 @@ For `remote`, set these in `/etc/killobyte/api.env` and recreate the API contain
 - `COMPRESSOR_SECRET`, the same value as in `/etc/killobyte/compressor.env` on the home server
 - `COMPRESSOR_TIMEOUT_MS`, optional, default `60000`
 
-The API refuses to start when these are missing or invalid. When the compressor is busy, the API waits and retries up to three times. When it is still busy, offline, or rejects the secret, the visitor gets `503 CompressorBusy` or `503 CompressorUnavailable` and keeps the free upload. An image the compressor refuses, for example because a copy would not be smaller, gets `422 CompressionFailed` as before. To go back, set `COMPRESSOR_MODE=local` and recreate the container.
+The API refuses to start when these are missing or invalid. When the compressor is busy, the API waits and retries up to three times. When it is still busy, offline, or rejects the secret, the visitor gets `503 CompressorBusy` or `503 CompressorUnavailable` and keeps the free upload. An image the compressor refuses, for example because a copy would not be smaller, gets `422 CompressionFailed` as before.
+
+A Drive job never fails an image because the compressor is unavailable. The worker puts the job back in the queue and tries the same image again after 5 seconds when the compressor is busy, or 30 seconds when it is offline. Meanwhile the progress page shows "Waiting for the compressor. Compression will continue automatically." The notice clears when the next image is saved. To go back, set `COMPRESSOR_MODE=local` and recreate the container.
 
 ## Checks
 

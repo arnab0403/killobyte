@@ -5,6 +5,9 @@ import express = require("express");
 import sharp = require("sharp");
 import compressorService = require("../src/modules/compressor/compressor.service");
 import compressorSettings = require("../src/modules/compressor/compressor.settings");
+import CompressorUnavailableError = require("../src/modules/compressor/compressor-unavailable.error");
+import driveImageRepository = require("../src/modules/image-compression/image-compression.repository");
+import driveCompressionService = require("../src/modules/image-compression/image-compression.service");
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -165,6 +168,48 @@ test("compressor client", async (context) => {
       status: "rejected",
       message: "A compressed copy would not be smaller.",
     });
+  });
+
+  await context.test("Drive images wait for an offline compressor, fail on a refusal, and save on success", async () => {
+    // Stands in for Google Drive: one PNG to read, and a save that records the uploaded copy.
+    const fetchFileDetails = test.mock.method(driveImageRepository, "fetchFileDetails", async () => ({
+      name: "holiday.png", mimeType: "image/png", size: String(image.length), appProperties: null,
+    }));
+    const downloadFile = test.mock.method(driveImageRepository, "downloadFile", async () => image);
+    const saveCompressedImage = test.mock.method(driveImageRepository, "saveCompressedImage", async () => ({
+      id: "copy-id", name: "holiday-optimised.jpg", webViewLink: null,
+    }));
+    const readOutputFolder = async () => ({ id: "folder-id", name: "optimise" });
+
+    const fake = await startFakeCompressor([
+      { status: 422, body: { error: "NotSmaller", message: "A compressed copy would not be smaller." } },
+      { status: 200, body: Buffer.from("smaller") },
+    ]);
+    try {
+      useRemoteCompressor(await (async () => {
+        const closed = await startFakeCompressor([]);
+        await closed.stop();
+        return closed.url;
+      })());
+      await assert.rejects(driveCompressionService.compressImage("token", "drive-file", readOutputFolder), CompressorUnavailableError);
+
+      useRemoteCompressor(fake.url);
+      const refused = await driveCompressionService.compressImage("token", "drive-file", readOutputFolder);
+      assert.deepEqual(refused, {
+        success: false, sourceFileId: "drive-file", name: "holiday.png", error: "A compressed copy would not be smaller.",
+      });
+
+      const saved = await driveCompressionService.compressImage("token", "drive-file", readOutputFolder);
+      assert.equal(saved.success, true);
+      assert.equal(fake.received[1]?.contentType, "image/png");
+      assert.equal(saveCompressedImage.mock.callCount(), 1);
+      assert.equal(saveCompressedImage.mock.calls[0]?.arguments[1].bytes.toString(), "smaller");
+    } finally {
+      await fake.stop();
+      fetchFileDetails.mock.restore();
+      downloadFile.mock.restore();
+      saveCompressedImage.mock.restore();
+    }
   });
 
   await context.test("broken settings stop startup", () => {

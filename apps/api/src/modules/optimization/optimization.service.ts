@@ -47,7 +47,7 @@ function describeJob({ _id, status, requested, succeeded, failed, results, start
 async function readJob(userId: string, jobId: string) {
   const job = await optimizationRepository.findJobByUser(userId, jobId);
   if (!job) return null;
-  return { ...describeJob(job), images: job.images, currentFileId: job.currentFileId, error: job.error };
+  return { ...describeJob(job), images: job.images, currentFileId: job.currentFileId, error: job.error, notice: job.notice };
 }
 
 export = { startJob, recordResult, syncUserTotals, finishJob, listRecentJobs, trackSavedCopy, readJob };
