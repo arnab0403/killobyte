@@ -49,3 +49,4 @@ next-env.d.ts
 # secrect files 
 /apps/api/credential.json
 /apps/api/token.json
+/apps/api/service-account.json

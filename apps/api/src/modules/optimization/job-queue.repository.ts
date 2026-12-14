@@ -2,12 +2,13 @@ import crypto = require("node:crypto");
 import mongodb = require("mongodb");
 import optimizationRepository = require("./optimization.repository");
 import type { CompressionResult } from "../image-compression/image-compression.types";
-import type { ClaimedJob, JobError, JobImage } from "./optimization.types";
+import type { ClaimedJob, JobError, JobImage, JobSource } from "./optimization.types";
 
 const leaseDurationMs = 60_000;
 
-// Returns the existing active job or creates one slot for this account atomically.
-async function enqueueJob(userId: string, sessionId: string, images: JobImage[]) {
+// Returns the existing active job or creates one slot for this account atomically, remembering where
+// its originals are read from.
+async function enqueueJob(userId: string, sessionId: string, images: JobImage[], source: JobSource = "drive") {
   await optimizationRepository.expireStaleJobs(userId);
   const jobs = optimizationRepository.jobs();
   const activeJob = { userId, active: true as const };
@@ -26,6 +27,8 @@ async function enqueueJob(userId: string, sessionId: string, images: JobImage[])
         startedAt: now,
         updatedAt: now,
         queue: { sessionId, leaseUntil: now },
+        // Ordinary jobs keep their existing shape; only shared-folder jobs record a source.
+        ...(source === "shared-folder" ? { source } : {}),
       },
     }, { upsert: true, returnDocument: "after", projection: { _id: 1 } });
     if (job) return job._id;

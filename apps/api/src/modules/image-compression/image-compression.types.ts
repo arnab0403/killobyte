@@ -1,3 +1,17 @@
+// What the compressor needs to know about an original before downloading it.
+export type OriginalDetails = {
+  name?: string | null;
+  mimeType?: string | null;
+  size?: string | null;
+  appProperties?: Record<string, string> | null;
+};
+
+// Reads originals for one job, either with the user's own grant or through the service account.
+export type OriginalReader = {
+  fetchDetails: (fileId: string) => Promise<OriginalDetails>;
+  download: (fileId: string) => Promise<Buffer>;
+};
+
 // The Drive folder that receives the compressed copies.
 export type OutputFolder = {
   id: string;

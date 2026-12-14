@@ -19,8 +19,13 @@ import createLocalCompressionRouter = require("./modules/local-compression/local
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
 import createOptimizationRouter = require("./modules/optimization/optimization.routes");
+import serviceAccountClient = require("./modules/shared/service-account-client");
+import sharedFolderTrial = require("./modules/shared/shared-folder-trial");
+import sharedFoldersRepository = require("./modules/shared-folders/shared-folders.repository");
+import createSharedFoldersRouter = require("./modules/shared-folders/shared-folders.routes");
 
-// Prepares persistence and validates the Drive encryption key before serving requests.
+// Prepares persistence and validates the Drive encryption key (and, for the shared-folder trial,
+// the service account key) before serving requests.
 async function startServer() {
   const { client, dbName } = await databaseService.connectDatabase();
   try {
@@ -29,6 +34,10 @@ async function startServer() {
     await betaUserRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
     console.log(`Image compression: ${compressorSettings.assertCompressorConfigured()}`);
+    if (sharedFolderTrial.isSharedFolderTrialEnabled()) {
+      serviceAccountClient.assertServiceAccountConfigured();
+      await sharedFoldersRepository.ensureIndexes();
+    }
   } catch (error) {
     await client.close();
     throw error;
@@ -37,7 +46,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/jobs", "/api/local-compression", "/api/free-usage"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/shared-folders", "/api/jobs", "/api/local-compression", "/api/free-usage"];
 
   app.use(cookieParser());
 
@@ -65,6 +74,8 @@ async function startServer() {
   app.use("/api/images", authToken.requireAuthenticatedUser, createImageRouter());
   app.use("/api/image-compression", authToken.requireAuthenticatedUser, createImageCompressionRouter());
   app.use("/api/jobs", authToken.requireAuthenticatedUser, createOptimizationRouter());
+  // Hidden shared-folder trial; every route answers 404 unless SHARED_FOLDER_TRIAL_ENABLED is true.
+  app.use("/api/shared-folders", authToken.requireAuthenticatedUser, createSharedFoldersRouter());
   app.use("/api", createIpUsageRouter());
   // The beta sign-up is open to visitors without a Google account; the controller checks the website origin.
   app.use("/api/beta", createBetaRequestRouter());
