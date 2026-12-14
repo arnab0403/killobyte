@@ -6,12 +6,15 @@ import createAuthRouter = require("./modules/auth/auth.routes");
 import authSession = require("./modules/auth/auth.session");
 import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
+import betaUserRepository = require("./modules/beta-request/beta-user.repository");
+import createBetaRequestRouter = require("./modules/beta-request/beta-request.routes");
 import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
 import createImageRouter = require("./modules/image/image.routes");
 import createImageCompressionRouter = require("./modules/image-compression/image-compression.routes");
 import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
 import ipUsageRepository = require("./modules/ip-usage/ip-usage.repository");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
+import compressorSettings = require("./modules/compressor/compressor.settings");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
@@ -28,7 +31,9 @@ async function startServer() {
   try {
     await optimizationRepository.ensureIndexes();
     await ipUsageRepository.ensureIndexes();
+    await betaUserRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
+    console.log(`Image compression: ${compressorSettings.assertCompressorConfigured()}`);
     if (sharedFolderTrial.isSharedFolderTrialEnabled()) {
       serviceAccountClient.assertServiceAccountConfigured();
       await sharedFoldersRepository.ensureIndexes();
@@ -72,6 +77,8 @@ async function startServer() {
   // Hidden shared-folder trial; every route answers 404 unless SHARED_FOLDER_TRIAL_ENABLED is true.
   app.use("/api/shared-folders", authToken.requireAuthenticatedUser, createSharedFoldersRouter());
   app.use("/api", createIpUsageRouter());
+  // The beta sign-up is open to visitors without a Google account; the controller checks the website origin.
+  app.use("/api/beta", createBetaRequestRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());
 

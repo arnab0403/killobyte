@@ -2,6 +2,7 @@ import compressionService = require("./local-compression.service");
 import clientIp = require("../ip-usage/client-ip");
 import ipUsageService = require("../ip-usage/ip-usage.service");
 import type { NextFunction, Request, Response } from "express";
+import type { CompressorOutcome } from "../compressor/compressor.types";
 
 // Bounds memory and CPU use, since anyone can call this without signing in.
 const maxConcurrentUploads = 4;
@@ -9,6 +10,17 @@ const maxConcurrentUploads = 4;
 // Sends a failure in the shape the web app reads.
 function sendFailure(response: Response, status: number, error: string, message: string) {
   response.status(status).json({ error, message });
+}
+
+// Explains why no compressed image came back: the image itself, or a compressor that is busy or offline.
+function sendCompressionFailure(response: Response, outcome: Exclude<CompressorOutcome, { status: "compressed" }>) {
+  if (outcome.status === "rejected") {
+    sendFailure(response, 422, "CompressionFailed", outcome.message);
+  } else if (outcome.reason === "busy") {
+    sendFailure(response, 503, "CompressorBusy", "The compressor is busy. Try again in a moment.");
+  } else {
+    sendFailure(response, 503, "CompressorUnavailable", "The compressor is offline right now. Try again in a few minutes.");
+  }
 }
 
 // Builds the handlers that compress images uploaded from the web app without an account.
@@ -63,10 +75,11 @@ function createLocalCompressionController({ webOrigin }: { webOrigin: string }) 
     }
 
     try {
-      const outcome = await compressionService.compressUpload(request.body);
-      if (!outcome.success) {
+      const outcome = await compressionService.compressUpload(request.body, request.get("content-type") ?? "");
+      if (outcome.status !== "compressed") {
+        // Gives the free slot back, because the visitor received no compressed image.
         await ipUsageService.cancelCompression(reservation);
-        sendFailure(response, 422, "CompressionFailed", outcome.error);
+        sendCompressionFailure(response, outcome);
         return;
       }
       await ipUsageService.completeCompression(reservation);

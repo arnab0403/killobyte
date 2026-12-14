@@ -28,6 +28,8 @@ export type OptimizationJobRecord = {
   images?: JobImage[];
   currentFileId?: string;
   error?: JobError;
+  // Why a running job is paused, such as the compressor being offline. Cleared when it moves again.
+  notice?: string;
   active?: true;
   queue?: JobQueue;
   // Absent on ordinary jobs; "shared-folder" jobs read originals through Killobyte's service account.

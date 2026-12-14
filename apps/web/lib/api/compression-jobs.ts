@@ -21,6 +21,8 @@ export type CompressionJob = CompressionJobSummary & {
   images?: CompressionJobImage[];
   currentFileId?: string;
   error?: CompressionJobError;
+  // Why a running job is paused, such as the compressor being offline; it resumes on its own.
+  notice?: string;
 };
 
 const reconnectErrors = new Set(["DriveNotConnected", "DriveUploadNotAllowed"]);

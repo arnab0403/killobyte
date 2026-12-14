@@ -2,8 +2,8 @@ import Link from "next/link";
 import { HardDrive } from "lucide-react";
 
 const NEXT_STEPS = [
-  { title: "Send your sign-up", description: "Fill in the form and send the email it prepares for you." },
-  { title: "Hear back from us", description: "We will reply with beta access details and what is coming next." },
+  { title: "Confirm your email", description: "Fill in the form and enter the 6-digit code we email you." },
+  { title: "Hear back from us", description: "Within 2 to 24 hours we email your beta access details and how to get started." },
   { title: "Shape Killobyte", description: "Try new features early and, if you like, help build them." },
 ];
 
