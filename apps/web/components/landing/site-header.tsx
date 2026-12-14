@@ -30,7 +30,6 @@ const HOME_NAVIGATION_LINKS = [
   { href: "/#privacy", label: "Privacy", visibilityClasses: "hidden lg:inline" },
   { href: "/gallery", label: "Gallery", visibilityClasses: "" },
   { href: "/dashboard", label: "Dashboard", visibilityClasses: "" },
-  { href: "/payments", label: "Payments", visibilityClasses: "" },
 ];
 
 // Keeps product links and sign-in actions visible above the dark home stage and the sections below it.
