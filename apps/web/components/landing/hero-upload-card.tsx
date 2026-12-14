@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { HardDrive, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { AnimatedButton } from "@/components/motion/animated-action";
 import { ACCEPTED_FILE_TYPES } from "./local-compression-files";
 import { LocalCompressionQueue } from "./local-compression-queue";
@@ -32,7 +33,9 @@ export function HeroUploadCard() {
           Add images
         </button>
         <Link href="/connect" className={tileClasses}>
-          <span className="flex size-7 items-center justify-center rounded-full bg-accent text-accent-foreground"><HardDrive aria-hidden="true" className="size-4" /></span>
+          <span className="flex size-7 items-center justify-center rounded-full bg-background">
+            <Image src="/google-drive.png" alt="" aria-hidden="true" width={512} height={512} className="size-4" />
+          </span>
           From Drive
         </Link>
       </div>
