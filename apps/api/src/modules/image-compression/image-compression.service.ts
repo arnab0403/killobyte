@@ -1,9 +1,27 @@
 import driveRequest = require("../shared/drive-request");
-import compressionProcessor = require("./image-compression.processor");
+import compressorService = require("../compressor/compressor.service");
+import CompressorUnavailableError = require("../compressor/compressor-unavailable.error");
 import compressionRepository = require("./image-compression.repository");
 import compressionRules = require("./image-compression.rules");
 import optimizationService = require("../optimization/optimization.service");
-import type { CompressionJob, CompressionResult, OutputFolder } from "./image-compression.types";
+import sharedFoldersService = require("../shared-folders/shared-folders.service");
+import type { JobSource } from "../optimization/optimization.types";
+import type { CompressionJob, CompressionResult, OriginalReader, OutputFolder } from "./image-compression.types";
+
+// Picks where a job's originals come from: the user's own grant, or the service account for shared folders.
+// Compressed copies are always saved with the user's own grant.
+function selectOriginalReader(refreshToken: string, source: JobSource): OriginalReader {
+  if (source === "shared-folder") {
+    return {
+      fetchDetails: sharedFoldersService.fetchSharedOriginalDetails,
+      download: sharedFoldersService.downloadSharedOriginal,
+    };
+  }
+  return {
+    fetchDetails: (fileId) => compressionRepository.fetchFileDetails(refreshToken, fileId),
+    download: (fileId) => compressionRepository.downloadFile(refreshToken, fileId),
+  };
+}
 
 // Compresses one image and saves the copy, reporting expected problems as a failed result.
 async function compressImage(
@@ -11,13 +29,15 @@ async function compressImage(
   sourceFileId: string,
   readOutputFolder: () => Promise<OutputFolder>,
   beforeSave?: () => Promise<void>,
+  source: JobSource = "drive",
 ): Promise<CompressionResult> {
   let name = sourceFileId;
   // Describes why this image was left without a compressed copy.
   const fail = (error: string): CompressionResult => ({ success: false, sourceFileId, name, error });
+  const originals = selectOriginalReader(refreshToken, source);
 
   try {
-    const file = await compressionRepository.fetchFileDetails(refreshToken, sourceFileId);
+    const file = await originals.fetchDetails(sourceFileId);
     name = file.name || sourceFileId;
 
     if (file.appProperties?.sourceFileId) return fail("This file is already a compressed copy.");
@@ -26,8 +46,14 @@ async function compressImage(
     }
     if (Number(file.size ?? 0) > compressionRules.maxOriginalBytes) return fail("This image is larger than 50 MB.");
 
-    const original = await compressionRepository.downloadFile(refreshToken, sourceFileId);
-    const compressed = await compressionProcessor.compressToJpeg(original);
+    const original = await originals.download(sourceFileId);
+    // Compresses here or on the home compressor, depending on COMPRESSOR_MODE.
+    const outcome = await compressorService.compressImage(original, file.mimeType ?? "");
+    // The image is fine; the job waits and retries it rather than recording a failure.
+    if (outcome.status === "unavailable") throw new CompressorUnavailableError(outcome.reason);
+    if (outcome.status === "rejected") return fail(outcome.message);
+
+    const compressed = outcome.bytes;
     if (compressed.length >= original.length) return fail("A compressed copy would not be smaller.");
 
     const folder = await readOutputFolder();
@@ -54,6 +80,8 @@ async function compressImage(
   } catch (error) {
     // A rejected token affects every image, so the whole job stops.
     if (driveRequest.isDriveAuthorizationError(error)) throw error;
+    // An unavailable compressor is not this image's fault, so the caller decides when to try again.
+    if (error instanceof CompressorUnavailableError) throw error;
 
     console.error(`Compression failed for ${sourceFileId} (Google status ${driveRequest.readErrorStatus(error) ?? "none"}).`);
     return fail("This image could not be compressed.");

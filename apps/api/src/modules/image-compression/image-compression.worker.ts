@@ -1,3 +1,4 @@
+import CompressorUnavailableError = require("../compressor/compressor-unavailable.error");
 import driveCredentialService = require("../drive-credential/drive-credential.service");
 import type { DriveConnection } from "../drive-credential/drive-credential.types";
 import queueRepository = require("../optimization/job-queue.repository");
@@ -13,7 +14,19 @@ const idlePollMs = 1000;
 const heartbeatMs = 15_000;
 const reconnectError = { message: "Reconnect Google Drive to retry the remaining images.", needsReconnect: true };
 
+// A busy compressor frees up within seconds; an offline one usually needs longer, such as a reboot.
+const busyRetryMs = 5_000;
+const offlineRetryMs = 30_000;
+const compressorNotice = "Waiting for the compressor. Compression will continue automatically.";
+
 type ReadDriveConnection = (userId: string) => Promise<DriveConnection | null>;
+
+// Pauses the job without failing the current image, so it resumes by itself once the compressor is back.
+async function waitForCompressor(job: ClaimedJob, reason: "busy" | "offline") {
+  const delayMs = reason === "busy" ? busyRetryMs : offlineRetryMs;
+  console.warn(`Compressor ${reason}: job ${job._id} will retry in ${delayMs / 1000} s.`);
+  await queueRepository.postponeJob(job, delayMs, compressorNotice);
+}
 
 // Processes the unrecorded images of a claimed job serially to bound memory use.
 async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDriveConnection) {
@@ -34,6 +47,7 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
       // Re-reads the grant before each image so a disconnect takes effect during a batch.
       const connection = await readDriveConnection(job.userId);
       if (!connection?.canUpload) {
+        console.warn(`Compression job ${job._id} stopped: the user has no usable Drive connection.`);
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
         return;
       }
@@ -51,12 +65,22 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
 
       let result;
       try {
-        result = await compressionService.compressImage(refreshToken, image.id, readOutputFolder, checkLeaseBeforeSave);
+        result = await compressionService.compressImage(
+          refreshToken, image.id, readOutputFolder, checkLeaseBeforeSave, job.source ?? "drive",
+        );
         if (result.success) {
           await optimizationService.trackSavedCopy(job.userId, job._id, result);
         }
       } catch (error) {
+        if (error instanceof CompressorUnavailableError) {
+          await waitForCompressor(job, error.reason);
+          return;
+        }
         if (!driveRequest.isDriveAuthorizationError(error)) throw error;
+        console.warn(
+          `Compression job ${job._id} stopped: Google rejected the Drive grant `
+          + `(status ${driveRequest.readErrorStatus(error) ?? "none"}). The stored credential was cleared.`,
+        );
         await driveCredentialService.forgetDriveConnection(job.userId, refreshToken);
         await queueRepository.closeJob(job, succeeded, failed, reconnectError);
         return;
@@ -76,6 +100,8 @@ async function processClaimedJob(job: ClaimedJob, readDriveConnection: ReadDrive
 async function runNextJob(readDriveConnection: ReadDriveConnection) {
   const job = await queueRepository.claimNextJob();
   if (!job) return false;
+  // Shows which API process took the job, since several servers sharing one database can each claim it.
+  console.info(`Compression worker claimed job ${job._id}.`);
   await processClaimedJob(job, readDriveConnection);
   return true;
 }

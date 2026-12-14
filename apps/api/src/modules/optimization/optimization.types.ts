@@ -28,11 +28,17 @@ export type OptimizationJobRecord = {
   images?: JobImage[];
   currentFileId?: string;
   error?: JobError;
+  // Why a running job is paused, such as the compressor being offline. Cleared when it moves again.
+  notice?: string;
   active?: true;
   queue?: JobQueue;
+  // Absent on ordinary jobs; "shared-folder" jobs read originals through Killobyte's service account.
+  source?: JobSource;
 };
 
 export type JobImage = { id: string; name: string };
+// Where a job's originals are read from: the user's own Drive grant, or folders shared with the service account.
+export type JobSource = "drive" | "shared-folder";
 export type JobError = { message: string; needsReconnect: boolean };
 
 // Internal worker ownership and a reference to the encrypted Drive session.

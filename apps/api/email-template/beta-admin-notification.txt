@@ -1,0 +1,9 @@
+New Killobyte beta request
+
+Someone verified their email and asked to join the Killobyte beta. They were told to expect access within 2 to 24 hours.
+
+Name: {{name}}
+Email: {{email}}
+GitHub: {{githubUrl}}
+Joining as: {{role}}
+Verified at: {{verifiedAt}}

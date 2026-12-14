@@ -2,12 +2,13 @@ import crypto = require("node:crypto");
 import mongodb = require("mongodb");
 import optimizationRepository = require("./optimization.repository");
 import type { CompressionResult } from "../image-compression/image-compression.types";
-import type { ClaimedJob, JobError, JobImage } from "./optimization.types";
+import type { ClaimedJob, JobError, JobImage, JobSource } from "./optimization.types";
 
 const leaseDurationMs = 60_000;
 
-// Returns the existing active job or creates one slot for this account atomically.
-async function enqueueJob(userId: string, sessionId: string, images: JobImage[]) {
+// Returns the existing active job or creates one slot for this account atomically, remembering where
+// its originals are read from.
+async function enqueueJob(userId: string, sessionId: string, images: JobImage[], source: JobSource = "drive") {
   await optimizationRepository.expireStaleJobs(userId);
   const jobs = optimizationRepository.jobs();
   const activeJob = { userId, active: true as const };
@@ -26,6 +27,8 @@ async function enqueueJob(userId: string, sessionId: string, images: JobImage[])
         startedAt: now,
         updatedAt: now,
         queue: { sessionId, leaseUntil: now },
+        // Ordinary jobs keep their existing shape; only shared-folder jobs record a source.
+        ...(source === "shared-folder" ? { source } : {}),
       },
     }, { upsert: true, returnDocument: "after", projection: { _id: 1 } });
     if (job) return job._id;
@@ -88,9 +91,20 @@ async function saveOutcome(job: ClaimedJob, result: CompressionResult) {
     $push: { results: result },
     $inc: result.success ? { succeeded: 1 } : { failed: 1 },
     $set: { updatedAt: new Date() },
-    $unset: { currentFileId: "" },
+    // The job is moving again, so any "waiting for the compressor" notice no longer applies.
+    $unset: { currentFileId: "", notice: "" },
   });
   return update.modifiedCount === 1;
+}
+
+// Puts the job back in the queue for later without recording anything for the image in progress.
+async function postponeJob(job: ClaimedJob, delayMs: number, notice: string) {
+  const update = await optimizationRepository.jobs().updateOne(ownedJob(job), {
+    // Any worker, including this one, can claim the job again once this time passes.
+    $set: { "queue.leaseUntil": new Date(Date.now() + delayMs), notice, updatedAt: new Date() },
+    $unset: { currentFileId: "" },
+  });
+  return update.matchedCount === 1;
 }
 
 // Closes the job and frees the account's slot, including when Drive access is lost.
@@ -99,8 +113,8 @@ function closeJob(job: ClaimedJob, succeeded: number, failed: number, error?: Jo
   const now = new Date();
   return optimizationRepository.jobs().updateOne(ownedJob(job), {
     $set: { status, finishedAt: now, updatedAt: now, ...(error ? { error } : {}) },
-    $unset: { active: "", queue: "", currentFileId: "" },
+    $unset: { active: "", queue: "", currentFileId: "", notice: "" },
   });
 }
 
-export = { enqueueJob, claimNextJob, renewLease, markCompressing, saveOutcome, closeJob };
+export = { enqueueJob, claimNextJob, renewLease, markCompressing, saveOutcome, postponeJob, closeJob };

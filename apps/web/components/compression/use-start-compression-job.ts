@@ -5,9 +5,10 @@ import {
   startCompressionJob,
   type CompressionJobError,
   type CompressionJobImage,
+  type CompressionJobSource,
 } from "@/lib/api/compression-jobs";
 
-// Starts a persisted job from the gallery or from the retry action.
+// Starts a persisted job from the gallery, the shared-folder page, or the retry action.
 export function useStartCompressionJob() {
   const router = useRouter();
   const submittingRef = useRef(false);
@@ -15,14 +16,14 @@ export function useStartCompressionJob() {
   const [error, setError] = useState<CompressionJobError | null>(null);
 
   // Opens the progress page as soon as Express acknowledges the saved selection.
-  async function startJob(images: CompressionJobImage[]) {
+  async function startJob(images: CompressionJobImage[], source: CompressionJobSource = "drive") {
     if (submittingRef.current || images.length === 0) return;
     submittingRef.current = true;
     setIsStarting(true);
     setError(null);
 
     try {
-      const outcome = await startCompressionJob(images);
+      const outcome = await startCompressionJob(images, source);
       if ("jobId" in outcome) {
         router.push(compressionJobPath(outcome.jobId));
         return;

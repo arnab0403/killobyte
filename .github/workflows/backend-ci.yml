@@ -51,11 +51,19 @@ jobs:
       - name: Test authentication tokens
         run: npm run test:auth --workspace @killobyte/api
 
-      - name: Test Drive credentials and image pagination
+      - name: Test Drive credentials, image pagination and the compressor client
         shell: bash
         run: |
           npm run test:drive-credential --workspace @killobyte/api
           npm run test:image-pagination --workspace @killobyte/api
+          npm run test:compressor-client --workspace @killobyte/api
+
+      - name: Build and test the compressor service
+        shell: bash
+        run: |
+          npm run typecheck --workspace @killobyte/compressor
+          npm run build --workspace @killobyte/compressor
+          npm run test --workspace @killobyte/compressor
 
       - name: Run MongoDB integration tests
         env:
@@ -64,4 +72,5 @@ jobs:
         run: |
           npm run test:auth:integration --workspace @killobyte/api
           npm run test:ip-usage --workspace @killobyte/api
+          npm run test:beta-request --workspace @killobyte/api
           npm run test:integration --workspace @killobyte/api
