@@ -158,6 +158,19 @@ async function verifyScanLimit() {
   );
 }
 
+// Checks that a smaller batch can be asked for, so the browser can top a short page up to exactly 50.
+async function verifyTopUpBatch() {
+  await withDriveFiles(200, new Set(imageIds(0, 10)),
+    // Asks for 7 images after a page that came back short, and resumes right after them.
+    async () => {
+      const page = await imageService.listImagePage("gallery-user", "test-token", null, 7);
+      assert.deepEqual(returnedIds(page), imageIds(10, 17));
+      assert.ok(page.nextPageToken);
+      assert.deepEqual(imageCursor.decodeCursor(page.nextPageToken, 100), { driveToken: null, skip: 17 });
+    },
+  );
+}
+
 // Checks that many mid-page cursors preserve eligibility and ordering without duplicates.
 async function verifyNoGapsOrRepeats() {
   const ids = imageIds(0, 437);
@@ -201,4 +214,5 @@ test("scans past the first 150 optimized files", verifyScanningPastOptimizedPage
 test("returns a short final batch with no cursor", verifyShortFinalPage);
 test("stops after eight Drive calls and returns a continuation cursor", verifyScanLimit);
 test("does not skip or repeat eligible files across pages", verifyNoGapsOrRepeats);
+test("returns a smaller top-up batch when asked for one", verifyTopUpBatch);
 test("validates the version, encoding, length and position of cursors", verifyCursorDecoding);
