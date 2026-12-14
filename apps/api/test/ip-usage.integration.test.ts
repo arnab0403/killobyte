@@ -7,6 +7,7 @@ import sharp = require("sharp");
 import databaseService = require("../src/modules/database/database.service");
 import clientIp = require("../src/modules/ip-usage/client-ip");
 import repository = require("../src/modules/ip-usage/ip-usage.repository");
+import usageSchema = require("../src/modules/ip-usage/ip-usage.schema");
 import service = require("../src/modules/ip-usage/ip-usage.service");
 import createLocalCompressionRouter = require("../src/modules/local-compression/local-compression.routes");
 import type { Request } from "express";
@@ -142,7 +143,7 @@ async function verifyUploadLimit() {
   }
 }
 
-// Exercises unique visitors and the free limit against an isolated MongoDB database.
+// Exercises unique visitors and the daily free limit against an isolated MongoDB database.
 async function verifyIpUsage() {
   const dbName = `killobyte_test_${crypto.randomUUID().replaceAll("-", "")}`;
   process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017";
@@ -176,6 +177,14 @@ async function verifyIpUsage() {
     await service.completeCompression(replacement);
     assert.deepEqual(await service.readCompressionAllowance("192.0.2.10", false), { plan: "free", used: 10, limit: 10, remaining: 0 });
     await assert.rejects(service.beginCompression("192.0.2.10", false, "eleventh"), service.FreeQuotaExceededError);
+
+    // Moves the full count to an earlier day, as if the visitor came back the next day.
+    await usageSchema.freeCompressionUsageModel().updateOne({ ip: "192.0.2.10" }, { $set: { day: "2000-01-01" } });
+    assert.deepEqual(await service.readCompressionAllowance("192.0.2.10", false), { plan: "free", used: 0, limit: 10, remaining: 10 });
+    const nextDay = await service.beginCompression("192.0.2.10", false, "next-day");
+    assert.ok(nextDay);
+    await service.completeCompression(nextDay);
+    assert.deepEqual(await service.readCompressionAllowance("192.0.2.10", false), { plan: "free", used: 1, limit: 10, remaining: 9 });
 
     assert.equal(await service.beginCompression("192.0.2.10", true), null);
     assert.deepEqual(await service.readCompressionAllowance("192.0.2.10", true), { plan: "premium", used: 0, limit: null, remaining: null });
