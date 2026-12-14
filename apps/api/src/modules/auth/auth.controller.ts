@@ -2,9 +2,10 @@ import util = require("node:util");
 import authService = require("./auth.service");
 import authToken = require("./auth.token");
 import driveCredentialService = require("../drive-credential/drive-credential.service");
+import sharedFolderTrial = require("../shared/shared-folder-trial");
 import type { CookieOptions, Request, Response } from "express";
 import type { Session } from "express-session";
-import type { AuthUser, GoogleSignInAttempt } from "./auth.types";
+import type { AuthUser, DriveAccessMode, GoogleSignInAttempt } from "./auth.types";
 
 type AuthControllerOptions = {
   webOrigin: string;
@@ -38,6 +39,14 @@ function describeDriveFailure(callbackError: unknown) {
   return "failed";
 }
 
+// Reads which Drive permission the connect link asks for. Per-file access exists only while the shared-folder
+// trial is on, because that flow saves compressed copies with it.
+function readRequestedDriveAccess(access: unknown): DriveAccessMode | null {
+  if (access === undefined || access === "full") return "full";
+  if (access === "file" && sharedFolderTrial.isSharedFolderTrialEnabled()) return "file";
+  return null;
+}
+
 // Connects Express requests and responses to the Google sign-in service.
 function createAuthController({
   webOrigin,
@@ -48,11 +57,25 @@ function createAuthController({
   const connectUrl = new URL("/connect", webOrigin).href;
   const dashboardUrl = new URL("/dashboard", webOrigin).href;
   const galleryUrl = new URL("/gallery", webOrigin).href;
+  const sharedFoldersUrl = new URL("/gallery/shared", webOrigin).href;
+
+  // Picks where a successful Drive connection lands: the interrupted job, the shared-folder page for a
+  // per-file connection, or the gallery.
+  function chooseDriveDestination(attempt: GoogleSignInAttempt) {
+    if (attempt.returnJobId) return new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href;
+    if (attempt.driveAccess === "file") return sharedFoldersUrl;
+    return galleryUrl;
+  }
 
   // Stores the pending sign-in before the browser leaves for Google.
-  async function redirectToGoogle(request: Request, response: Response, includeDrive: boolean) {
+  async function redirectToGoogle(
+    request: Request,
+    response: Response,
+    includeDrive: boolean,
+    driveAccess: DriveAccessMode = "full",
+  ) {
     try {
-      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDrive);
+      const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, includeDrive, { driveAccess });
       if (includeDrive && request.authUser) {
         attempt.expectedUserId = request.authUser.id;
         const { jobId } = request.query;
@@ -74,17 +97,23 @@ function createAuthController({
   }
 
   // Starts a sign-in that also asks permission to view Drive images and save compressed copies.
+  // `?access=file` asks only for per-file access, and exists only while the shared-folder trial is switched on.
   async function startDriveConnect(request: Request, response: Response) {
     if (!request.authUser) {
       response.redirect(connectUrl);
       return;
     }
-    await redirectToGoogle(request, response, true);
+    const driveAccess = readRequestedDriveAccess(request.query.access);
+    if (!driveAccess) {
+      response.sendStatus(404);
+      return;
+    }
+    await redirectToGoogle(request, response, true, driveAccess);
   }
 
   // Continues a new sign-in to Drive consent for the same Google account without another app click.
   async function continueToDriveConsent(request: Request, response: Response, user: AuthUser) {
-    const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, true, user.email);
+    const { url, attempt } = await authService.beginGoogleSignIn(redirectUri, true, { loginHint: user.email });
     attempt.expectedUserId = user.id;
     request.session.googleSignIn = attempt;
     await saveSession(request.session);
@@ -138,11 +167,7 @@ function createAuthController({
         await redirectAfterIdentitySignIn(request, response, user);
         return;
       }
-      // Returns a reconnected user to their job so they can retry the remaining files.
-      const driveDestination = attempt.returnJobId
-        ? new URL(`/compressor/running/${attempt.returnJobId}`, webOrigin).href
-        : galleryUrl;
-      response.redirect(driveConnected ? driveDestination : dashboardUrl);
+      response.redirect(driveConnected ? chooseDriveDestination(attempt) : dashboardUrl);
     } catch (callbackError) {
       if (attempt.expectedUserId) {
         const reason = describeDriveFailure(callbackError);
