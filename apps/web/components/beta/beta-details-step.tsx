@@ -105,7 +105,9 @@ export function BetaDetailsStep({ application, onApplicationChange, onCodeReques
         </Field>
 
         <Field data-invalid={Boolean(errors.githubUsername)}>
-          <FieldLabel htmlFor="beta-githubUsername">GitHub username</FieldLabel>
+          <FieldLabel htmlFor="beta-githubUsername">
+            GitHub username <span className="font-normal text-secondary">(optional)</span>
+          </FieldLabel>
           <div className="relative">
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-mono text-[13px] text-muted-foreground">
               github.com/

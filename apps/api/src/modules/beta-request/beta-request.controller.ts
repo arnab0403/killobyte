@@ -22,18 +22,19 @@ function readText(body: unknown, key: string) {
   return typeof value === "string" ? value : null;
 }
 
-// Validates the form fields and returns them tidied, or null when anything is missing or malformed.
+// Validates the form fields and returns them tidied, or null when anything required is missing or malformed.
+// The GitHub username is optional, but one that is given must be a real GitHub username.
 function readBetaApplication(body: unknown): BetaApplication | null {
   const fullName = readText(body, "fullName")?.trim();
   const email = readText(body, "email")?.trim().toLowerCase();
-  const githubUsername = readText(body, "githubUsername")?.trim();
+  const githubUsername = readText(body, "githubUsername")?.trim() || null;
   const wantsToContribute = typeof body === "object" && body !== null && (body as Record<string, unknown>).wantsToContribute;
 
   if (!fullName || fullName.length < 2 || fullName.length > maxNameLength) return null;
   // Control characters such as line breaks have no place in a name.
   if (/\p{Cc}/u.test(fullName)) return null;
   if (!email || email.length > maxEmailLength || !emailPattern.test(email)) return null;
-  if (!githubUsername || !githubUsernamePattern.test(githubUsername)) return null;
+  if (githubUsername !== null && !githubUsernamePattern.test(githubUsername)) return null;
   if (typeof wantsToContribute !== "boolean") return null;
   return { fullName, email, githubUsername, wantsToContribute };
 }

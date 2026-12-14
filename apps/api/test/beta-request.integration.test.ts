@@ -270,6 +270,9 @@ test("the HTTP routes validate input, require the website origin, and complete a
   assert.equal(invalid.status, 400);
   const noName = await postJson(baseUrl, "/requests", { ...application, fullName: " " }, proxyHeaders);
   assert.equal(noName.status, 400);
+  // The GitHub username is optional, but one that is given must still look like a GitHub username.
+  const badGithub = await postJson(baseUrl, "/requests", { ...application, githubUsername: "-not valid-" }, proxyHeaders);
+  assert.equal(badGithub.status, 400);
   const noIp = await postJson(baseUrl, "/requests", application);
   assert.equal(noIp.status, 503);
   assert.equal(sent.length, 0, "rejected requests must not send email");
@@ -291,4 +294,21 @@ test("the HTTP routes validate input, require the website origin, and complete a
   assert.equal(verified.status, 200);
   assert.equal(verified.body.status, "verified");
   assert.equal(sent.length, 3);
+}));
+
+test("a request without a GitHub username is accepted and the admin is told none was given", () => withBetaEnvironment(async ({ sent, baseUrl }) => {
+  const proxyHeaders = { "X-Killobyte-Client-IP": "192.0.2.9", "X-Killobyte-Proxy-Secret": proxySecret };
+  const withoutGithub = { ...application, email: "grace@example.com", githubUsername: "  " };
+
+  const started = await postJson(baseUrl, "/requests", withoutGithub, proxyHeaders);
+  assert.equal(started.status, 200);
+  const code = readCode(sent[0] as SentEmail);
+  const verified = await postJson(baseUrl, "/requests/verify", { email: withoutGithub.email, code }, proxyHeaders);
+  assert.equal(verified.status, 200);
+
+  const adminNotice = sent.find((email) => email.to.includes(adminAddress));
+  assert.ok(adminNotice);
+  assert.match(adminNotice.text, /GitHub: Not provided/);
+  const user = await betaUserRepository.findByEmail(withoutGithub.email);
+  assert.equal(user?.githubUsername, null);
 }));

@@ -35,8 +35,8 @@ export function validateBetaApplication(application: BetaApplication): BetaAppli
 
   if (fullName.length < 2) errors.fullName = "Please enter your name.";
   if (!EMAIL_PATTERN.test(email)) errors.email = "Please enter a valid email address.";
-  if (!githubUsername) errors.githubUsername = "Please enter your GitHub username.";
-  else if (!GITHUB_USERNAME_PATTERN.test(githubUsername)) errors.githubUsername = "That does not look like a GitHub username.";
+  // The GitHub username is optional; only check it when the visitor typed one.
+  if (githubUsername && !GITHUB_USERNAME_PATTERN.test(githubUsername)) errors.githubUsername = "That does not look like a GitHub username.";
 
   return errors;
 }
@@ -49,6 +49,7 @@ export function normalizeBetaCode(rawValue: string) {
 }
 
 // Builds the exact payload the API expects, with the name, email and GitHub username tidied.
+// A blank GitHub username is sent as an empty string, which the API stores as "not provided".
 export function toBetaRequestPayload(application: BetaApplication): BetaRequestPayload {
   return {
     fullName: application.fullName.trim(),

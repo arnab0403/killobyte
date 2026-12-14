@@ -172,7 +172,7 @@ async function sendAdminNotification(record: BetaUserRecord) {
     values: {
       name: record.fullName,
       email: record.email,
-      githubUrl: `https://github.com/${record.githubUsername}`,
+      githubUrl: record.githubUsername ? `https://github.com/${record.githubUsername}` : "Not provided",
       role: record.wantsToContribute ? "Beta user and contributor" : "Beta user",
       verifiedAt: (record.verifiedAt ?? new Date()).toISOString(),
     },
