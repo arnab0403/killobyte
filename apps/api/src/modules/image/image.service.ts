@@ -35,7 +35,13 @@ function toDriveImage(file: DriveFile): DriveImage | null {
 }
 
 // Fills a gallery page in Drive order and resumes from the first unscanned entry.
-async function listImagePage(userId: string, refreshToken: string, startCursor: ImageCursor | null): Promise<DriveImagePage> {
+// imagesWanted lets the browser top up a short page with exactly the number still missing.
+async function listImagePage(
+  userId: string,
+  refreshToken: string,
+  startCursor: ImageCursor | null,
+  imagesWanted: number = imagesPerResponse,
+): Promise<DriveImagePage> {
   const images: DriveImage[] = [];
   let cursor: ImageCursor = startCursor ?? { driveToken: null, skip: 0 };
 
@@ -57,7 +63,7 @@ async function listImagePage(userId: string, refreshToken: string, startCursor: 
       if (!image || optimizedFileIds.has(image.id)) continue;
       images.push(image);
 
-      if (images.length === imagesPerResponse) {
+      if (images.length === imagesWanted) {
         const positionInDrivePage = cursor.skip + index + 1;
         // Resume on the current Drive page when it still has unscanned entries.
         if (positionInDrivePage < files.length) {
@@ -75,4 +81,4 @@ async function listImagePage(userId: string, refreshToken: string, startCursor: 
   return { images, nextPageToken: imageCursor.encodeCursor(cursor) };
 }
 
-export = { listImagePage, drivePageSize };
+export = { listImagePage, drivePageSize, imagesPerResponse };
