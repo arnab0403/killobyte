@@ -55,7 +55,7 @@ With both services running, `test:smoke` checks a seeded signed-in session throu
 
 ## Ubuntu deployment
 
-Pushes to `main` deploy automatically after Backend CI passes. The deploy workflow uses the tested commit and skips uploading it if a newer commit has reached `main`. To start a manual release, run **Deploy backend to Ubuntu** with `main` selected and choose the Ubuntu server's architecture. Manual releases run Backend CI before packaging.
+One workflow, **CI/CD** (`.github/workflows/ci-cd.yml`), builds and tests the backend and compressor on every pull request and every push to `main`. Pull requests stop there; they never deploy. Pushes to `main` deploy automatically once those checks pass in the same run, using the tested commit, and skip uploading it if a newer commit has reached `main`. To start a manual release, run **CI/CD** with `main` selected and choose the Ubuntu server's architecture; it runs the same checks before packaging.
 
 The workflow builds and smoke-tests a Linux image, then uploads the compressed image and SHA-256 checksum over SSH. `appleboy/ssh-action` runs `deploy/activate-release.sh` on the server.
 

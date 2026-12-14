@@ -1,13 +1,12 @@
-name: Deploy backend to Ubuntu
+# Builds and tests the backend on every pull request and every push to main.
+# Only a push to main (or a manual run on main) goes on to deploy, and only after the checks pass.
+name: CI/CD
 
 on:
-  workflow_run:
-    workflows:
-      - Backend CI
-    types:
-      - completed
+  push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
     inputs:
       architecture:
@@ -24,22 +23,75 @@ permissions:
 
 jobs:
   backend-checks:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/backend-ci.yml
+    name: Build and test backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mongodb:
+        image: mongo:8.0
+        ports:
+          - 27017/tcp
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile backend
+        run: npm run build:api
+
+      - name: Type-check backend
+        run: npm run typecheck --workspace @killobyte/api
+
+      - name: Test authentication tokens
+        run: npm run test:auth --workspace @killobyte/api
+
+      - name: Test Drive credentials, image pagination and the compressor client
+        shell: bash
+        run: |
+          npm run test:drive-credential --workspace @killobyte/api
+          npm run test:image-pagination --workspace @killobyte/api
+          npm run test:compressor-client --workspace @killobyte/api
+
+      - name: Build and test the compressor service
+        shell: bash
+        run: |
+          npm run typecheck --workspace @killobyte/compressor
+          npm run build --workspace @killobyte/compressor
+          npm run test --workspace @killobyte/compressor
+
+      - name: Run MongoDB integration tests
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongodb.ports['27017'] }}
+        shell: bash
+        run: |
+          npm run test:auth:integration --workspace @killobyte/api
+          npm run test:ip-usage --workspace @killobyte/api
+          npm run test:beta-request --workspace @killobyte/api
+          npm run test:integration --workspace @killobyte/api
 
   deploy:
     name: Package and deploy the tested backend
     needs: backend-checks
-    # Push-triggered deploys reuse the completed CI result. Manual deploys run their own checks.
+    # Pull requests stop after the checks. Deploys happen only from main, after the checks in this same run pass.
     if: >-
-      ${{ always() && !cancelled() && (
-        (github.event_name == 'workflow_dispatch' && needs.backend-checks.result == 'success') ||
-        (github.event_name == 'workflow_run' &&
-          github.event.workflow_run.event == 'push' &&
-          github.event.workflow_run.head_branch == 'main' &&
-          github.event.workflow_run.head_repository.full_name == github.repository &&
-          github.event.workflow_run.conclusion == 'success')
-      ) }}
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ${{ (inputs.architecture || vars.DEPLOY_ARCHITECTURE) == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     environment: production
@@ -47,7 +99,7 @@ jobs:
       group: killobyte-backend-production
       queue: max
     env:
-      RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      RELEASE_SHA: ${{ github.sha }}
       RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       TARGET_PLATFORM: linux/${{ inputs.architecture || vars.DEPLOY_ARCHITECTURE || 'amd64' }}
     services:
