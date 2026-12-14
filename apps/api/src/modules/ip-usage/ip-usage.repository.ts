@@ -26,24 +26,41 @@ function countUniqueVisitors() {
   return ipUsageSchema.visitorIpModel().countDocuments();
 }
 
-// Reads completed compressions and active reservations for one IP address.
+// Names the current UTC day, because the free allowance starts again every day at UTC midnight.
+function readCurrentDay(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+// Starts a new day's count for this IP once its stored count belongs to an earlier day.
+// Live reservations are kept, so an image that is still compressing across midnight can finish.
+function startNewDayIfNeeded(ip: string, today: string, now: Date) {
+  return ipUsageSchema.freeCompressionUsageModel().updateOne(
+    { ip, day: { $ne: today } },
+    { $set: { day: today, count: 0, completedKeys: [], updatedAt: now } },
+  );
+}
+
+// Reads today's completed compressions and active reservations for one IP address.
 async function readFreeUsage(ip: string) {
   const usage = await ipUsageSchema.freeCompressionUsageModel().findOne({ ip }).lean();
   const now = Date.now();
-  const used = usage?.count ?? 0;
+  // A count from an earlier day no longer applies.
+  const used = usage?.day === readCurrentDay() ? usage.count : 0;
   const pending = usage?.reservations.filter((reservation) => reservation.expiresAt.getTime() > now).length ?? 0;
   return { used, remaining: Math.max(0, freeLimit - used - pending) };
 }
 
-// Reserves one of the ten free slots atomically across browser requests and workers.
+// Reserves one of today's ten free slots atomically across browser requests and workers.
 async function reserveFreeCompression(ip: string, key: string) {
   const model = ipUsageSchema.freeCompressionUsageModel();
   const now = new Date();
+  const today = readCurrentDay(now);
   await model.updateOne(
     { ip },
-    { $setOnInsert: { ip, count: 0, reservations: [], completedKeys: [], createdAt: now, updatedAt: now } },
+    { $setOnInsert: { ip, day: today, count: 0, reservations: [], completedKeys: [], createdAt: now, updatedAt: now } },
     { upsert: true },
   );
+  await startNewDayIfNeeded(ip, today, now);
   await model.updateOne({ ip }, { $pull: { reservations: { expiresAt: { $lte: now } } } });
 
   const existing = await model.findOne({ ip, completedKeys: key }).lean();

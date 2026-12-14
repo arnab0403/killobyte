@@ -42,7 +42,7 @@ Image compression currently runs inside the API process: the Drive job worker ([
 - [ ] Share the compression rules, types and Drive helpers between the API and the compressor instead of copying them, for example through a shared package.
 - [ ] Give the compressor its own environment: `MONGODB_URI`, `DRIVE_TOKEN_KEY` and the Google OAuth credentials. It does not need `SESSION_SECRET` or `WEB_ORIGIN`.
 - [ ] Make worker concurrency configurable, for example `COMPRESSOR_CONCURRENCY`, and set container CPU and memory limits.
-- [ ] Add a build, test and deploy workflow for the compressor, alongside `backend-deploy.yml`.
+- [ ] Add a build, test and deploy workflow for the compressor, in `ci-cd.yml`.
 - [ ] Confirm that running two or more compressor containers never processes the same image twice.
 - [ ] Document the new service and its deployment in the README.
 

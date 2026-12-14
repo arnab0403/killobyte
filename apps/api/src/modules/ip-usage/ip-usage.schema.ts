@@ -4,6 +4,8 @@ import databaseService = require("../database/database.service");
 type CompressionReservation = { key: string; expiresAt: Date };
 type FreeCompressionUsageRecord = {
   ip: string;
+  // The UTC day ("YYYY-MM-DD") that count belongs to; absent on records written before the limit became daily.
+  day?: string;
   count: number;
   reservations: CompressionReservation[];
   completedKeys: string[];
@@ -19,6 +21,7 @@ const reservationSchema = new mongoose.Schema({
 
 const freeCompressionUsageSchema = new mongoose.Schema({
   ip: { type: String, required: true },
+  day: { type: String },
   count: { type: Number, required: true, default: 0, min: 0 },
   reservations: { type: [reservationSchema], default: [] },
   completedKeys: { type: [String], default: [] },

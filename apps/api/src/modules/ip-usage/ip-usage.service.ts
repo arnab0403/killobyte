@@ -1,7 +1,7 @@
 import crypto = require("node:crypto");
 import ipUsageRepository = require("./ip-usage.repository");
 
-const quotaMessage = "This IP address has used its 10 free image compressions. Choose a premium plan to continue.";
+const quotaMessage = "You've compressed your 10 free images for today. Please try again tomorrow.";
 
 // Marks requests that cannot use another free compression slot.
 class FreeQuotaExceededError extends Error {
