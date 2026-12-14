@@ -57,6 +57,16 @@ export function JobImageList({ rows }: { rows: JobImageRow[] }) {
   );
 }
 
+// Shows that an image is being worked on right now: half a ring in the badge's text color, turning in place.
+function HalfCircleSpinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-3 shrink-0 rounded-full border-2 border-current border-b-transparent border-l-transparent motion-safe:animate-spin"
+    />
+  );
+}
+
 // Gives the filename its own line on mobile and keeps the result details together below it.
 function ImageResultRow({ row }: { row: JobImageRow }) {
   const { result, status } = row;
@@ -76,7 +86,10 @@ function ImageResultRow({ row }: { row: JobImageRow }) {
           </p>
         )}
       </div>
-      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>{status}</span>
+      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[status]}`}>
+        {status === "Compressing" && <HalfCircleSpinner />}
+        {status}
+      </span>
       {copyLink && (
         <a href={copyLink} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold ui-accent-ink">
           Open copy in Drive <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
