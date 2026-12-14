@@ -5,7 +5,7 @@ import type { BetaUserRecord } from "./beta-request.types";
 const betaUserSchema = new mongoose.Schema<BetaUserRecord>({
   fullName: { type: String, required: true },
   email: { type: String, required: true },
-  githubUsername: { type: String, required: true },
+  githubUsername: { type: String, default: null },
   wantsToContribute: { type: Boolean, required: true },
   status: { type: String, required: true, enum: ["pending", "verified"] },
   ip: { type: String, required: true },

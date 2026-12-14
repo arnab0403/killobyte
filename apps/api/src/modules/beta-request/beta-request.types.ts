@@ -3,7 +3,8 @@ export type BetaApplication = {
   fullName: string;
   /** Lower-case, so one address is always one record. */
   email: string;
-  githubUsername: string;
+  /** Optional; null when the visitor left it blank. */
+  githubUsername: string | null;
   wantsToContribute: boolean;
 };
 

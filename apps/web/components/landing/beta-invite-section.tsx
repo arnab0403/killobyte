@@ -81,7 +81,7 @@ export function BetaInviteSection() {
                 Join the beta
                 <ArrowRight aria-hidden="true" className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
               </AnimatedLink>
-              <span className="font-mono text-[11px] text-secondary">Takes 30 seconds · Name, email, and GitHub</span>
+              <span className="font-mono text-[11px] text-secondary">Takes 30 seconds · Just your name and email</span>
             </div>
           </div>
 
