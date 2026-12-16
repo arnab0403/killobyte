@@ -9,6 +9,8 @@ The project is a **monorepo**: one Git repository that holds two apps.
 | Web (frontend) | `apps/web` | Next.js 16, React 19, Tailwind CSS 4 | The pages you see in the browser. |
 | API (backend) | `apps/api` | Express 5, TypeScript, MongoDB, Sharp | Sign-in sessions, Drive access, image compression, and the database. |
 
+A separate, private dashboard for the people who run Killobyte lives in `admin/`. It is installed and run on its own; see [admin/README.md](admin/README.md).
+
 This guide takes you from an empty machine to a running app. If you have never set up a Node.js project before, follow every step in order.
 
 ## Contents
