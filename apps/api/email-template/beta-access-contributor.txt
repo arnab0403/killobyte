@@ -1,0 +1,21 @@
+Hi {{name}},
+
+Good news: your Killobyte beta access is ready, and you can start using it right now. We're also really happy you want to help build it!
+
+Try it out first:
+
+1. Open https://www.killobyte.in/connect
+2. Sign in with this Google account: {{email}}
+3. Connect your Google Drive, pick some big images, and let Killobyte shrink them.
+
+Your original images are never changed, so feel free to play around.
+
+Then come and build with us:
+
+Say hello at killobyte.support@gmail.com. Tell us your GitHub username and what you enjoy working on, whether that's code, design, testing or ideas, and we'll help you get set up.
+
+No contribution is too small, and questions are always welcome.
+
+Welcome to the team!
+
+Your friends at Killobyte

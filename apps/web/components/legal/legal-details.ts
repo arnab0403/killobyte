@@ -3,7 +3,7 @@ export const LEGAL_DETAILS = {
   serviceName: "Killobyte",
   websiteUrl: "https://www.killobyte.in",
   contactEmail: "killobyte.support@gmail.com",
-  effectiveDate: "December 10, 2026",
+  effectiveDate: "December 16, 2026",
   driveOutputFolder: "optimise",
   sessionLifetime: "8 hours",
   deletionWindow: "30 days",

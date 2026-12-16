@@ -30,4 +30,9 @@ function updateTotals(userId: string, imagesOptimized: number, totalBytesSaved: 
   return users().updateOne({ _id: userId }, { $set: { imagesOptimized, totalBytesSaved } });
 }
 
-export = { upsertUser, findUserById, updateTotals };
+// Remembers the address of the account's latest website visit for admin reports.
+function updateLastIp(userId: string, ip: string, seenAt: Date) {
+  return users().updateOne({ _id: userId }, { $set: { lastIp: ip, lastIpAt: seenAt } });
+}
+
+export = { upsertUser, findUserById, updateTotals, updateLastIp };

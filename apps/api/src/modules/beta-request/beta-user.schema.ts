@@ -13,6 +13,8 @@ const betaUserSchema = new mongoose.Schema<BetaUserRecord>({
   verifiedAt: { type: Date, default: null },
   confirmationSentAt: { type: Date, default: null },
   adminNotifiedAt: { type: Date, default: null },
+  accessGrantedAt: { type: Date, default: null },
+  accessEmailStartedAt: { type: Date, default: null },
   codeHash: { type: String, default: null },
   codeExpiresAt: { type: Date, default: null },
   failedAttempts: { type: Number, required: true, default: 0, min: 0 },

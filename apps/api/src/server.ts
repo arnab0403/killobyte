@@ -7,6 +7,7 @@ import authSession = require("./modules/auth/auth.session");
 import authToken = require("./modules/auth/auth.token");
 import databaseService = require("./modules/database/database.service");
 import betaUserRepository = require("./modules/beta-request/beta-user.repository");
+import createBetaAccessRouter = require("./modules/beta-request/beta-access.routes");
 import createBetaRequestRouter = require("./modules/beta-request/beta-request.routes");
 import driveCredentialEncryption = require("./modules/drive-credential/drive-credential.encryption");
 import createImageRouter = require("./modules/image/image.routes");
@@ -15,6 +16,7 @@ import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
 import ipUsageRepository = require("./modules/ip-usage/ip-usage.repository");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
 import compressorSettings = require("./modules/compressor/compressor.settings");
+import uploadUsageRepository = require("./modules/local-compression/local-compression.repository");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
@@ -32,6 +34,7 @@ async function startServer() {
     await optimizationRepository.ensureIndexes();
     await ipUsageRepository.ensureIndexes();
     await betaUserRepository.ensureIndexes();
+    await uploadUsageRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
     console.log(`Image compression: ${compressorSettings.assertCompressorConfigured()}`);
     if (sharedFolderTrial.isSharedFolderTrialEnabled()) {
@@ -46,7 +49,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/shared-folders", "/api/jobs", "/api/local-compression", "/api/free-usage"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/shared-folders", "/api/jobs", "/api/local-compression", "/api/free-usage", "/api/visitors"];
 
   app.use(cookieParser());
 
@@ -79,6 +82,8 @@ async function startServer() {
   app.use("/api", createIpUsageRouter());
   // The beta sign-up is open to visitors without a Google account; the controller checks the website origin.
   app.use("/api/beta", createBetaRequestRouter());
+  // Actions for the separate admin dashboard, which proves itself with ADMIN_API_SECRET.
+  app.use("/api/admin/beta-users", createBetaAccessRouter());
   // Anonymous local compression does not need a Google account or session.
   app.use("/api/local-compression", createLocalCompressionRouter());
 

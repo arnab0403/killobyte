@@ -9,6 +9,10 @@ import clientIp = require("../src/modules/ip-usage/client-ip");
 import repository = require("../src/modules/ip-usage/ip-usage.repository");
 import usageSchema = require("../src/modules/ip-usage/ip-usage.schema");
 import service = require("../src/modules/ip-usage/ip-usage.service");
+import createIpUsageRouter = require("../src/modules/ip-usage/ip-usage.routes");
+import uploadUsageRepository = require("../src/modules/local-compression/local-compression.repository");
+import reportingDay = require("../src/modules/shared/reporting-day");
+import userRepository = require("../src/modules/user/user.repository");
 import createLocalCompressionRouter = require("../src/modules/local-compression/local-compression.routes");
 import type { Request } from "express";
 import type { AddressInfo } from "node:net";
@@ -87,6 +91,71 @@ async function verifyOfflineCompressorKeepsAllowance(url: string, headers: Recor
   }
 }
 
+// Confirms device uploads are totalled by account when signed in and by IP address otherwise, without failed uploads.
+async function verifyUploadUsage(originalBytes: number) {
+  const records = await databaseService.getDatabase().collection("uploadCompressionUsage").find().toArray();
+  const anonymousImages = records.filter((record) => record.ip === "192.0.2.20").reduce((sum, record) => sum + record.images, 0);
+  assert.equal(anonymousImages, 10);
+  const premium = records.find((record) => record.userId === "premium-user");
+  assert.ok(premium);
+  assert.equal(premium.ip, null);
+  assert.equal(premium.images, 1);
+  assert.equal(premium.originalBytes, originalBytes);
+  assert.ok(premium.optimizedBytes > 0 && premium.optimizedBytes < originalBytes);
+  assert.equal(premium.expiresAt, undefined, "account totals do not expire");
+  assert.ok(records.filter((record) => record.ip).every((record) => record.expiresAt instanceof Date));
+}
+
+// Confirms daily visits split at midnight in India and count each address once per day.
+async function verifyDailyVisits() {
+  // Dates are in the future so MongoDB's expiry cannot remove the records while the test runs.
+  const beforeMidnight = new Date("2099-01-10T18:29:59Z");
+  const afterMidnight = new Date("2099-01-10T18:30:00Z");
+  await service.recordVisitor("192.0.2.30", undefined, beforeMidnight);
+  await service.recordVisitor("192.0.2.30", undefined, beforeMidnight);
+  await service.recordVisitor("192.0.2.31", undefined, beforeMidnight);
+  await service.recordVisitor("192.0.2.30", undefined, afterMidnight);
+
+  const visits = usageSchema.dailyVisitModel();
+  assert.equal(await visits.countDocuments({ day: "2099-01-10" }), 2);
+  assert.equal(await visits.countDocuments({ day: "2099-01-11" }), 1);
+  const repeated = await visits.findOne({ day: "2099-01-10", ip: "192.0.2.30" }).lean();
+  assert.equal(repeated?.visits, 2);
+  assert.equal(repeated.expiresAt.toISOString(), "2099-04-10T18:29:59.000Z", "kept for 90 days");
+}
+
+// Confirms the visit endpoint stores the address on the signed-in account, and that signing in again keeps it.
+async function verifyAccountIp() {
+  const identity = { _id: "visiting-user", name: "Visitor", email: "visitor@example.com", avatarUrl: null };
+  await userRepository.upsertUser(identity);
+  const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
+  process.env.WEB_PROXY_SHARED_SECRET = testProxySecret;
+  const app = express();
+  // Stands in for the session middleware by signing every request in to the same account.
+  app.use((request, _response, next) => {
+    request.authUser = { id: identity._id, name: identity.name, email: identity.email, avatarUrl: null, plan: "free" };
+    next();
+  });
+  app.use("/api", createIpUsageRouter());
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const { port } = server.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}/api/visitors`, {
+      method: "POST",
+      headers: { "X-Killobyte-Client-IP": "192.0.2.40", "X-Killobyte-Proxy-Secret": testProxySecret },
+    });
+    assert.equal(response.status, 204);
+    const user = await userRepository.upsertUser(identity);
+    assert.equal(user?.lastIp, "192.0.2.40");
+    assert.ok(user.lastIpAt instanceof Date);
+  } finally {
+    if (previousSecret === undefined) delete process.env.WEB_PROXY_SHARED_SECRET;
+    else process.env.WEB_PROXY_SHARED_SECRET = previousSecret;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 // Confirms the real upload route blocks the eleventh image and lets a premium account continue.
 async function verifyUploadLimit() {
   const previousSecret = process.env.WEB_PROXY_SHARED_SECRET;
@@ -134,6 +203,7 @@ async function verifyUploadLimit() {
     assert.equal(premium.status, 200);
     await premium.arrayBuffer();
     assert.equal((await service.readCompressionAllowance("192.0.2.20", false)).used, 10);
+    await verifyUploadUsage(image.length);
   } finally {
     if (previousSecret === undefined) delete process.env.WEB_PROXY_SHARED_SECRET;
     else process.env.WEB_PROXY_SHARED_SECRET = previousSecret;
@@ -152,6 +222,7 @@ async function verifyIpUsage() {
 
   try {
     await repository.ensureIndexes();
+    await uploadUsageRepository.ensureIndexes();
     await Promise.all([
       service.recordVisitor("192.0.2.10"),
       service.recordVisitor("192.0.2.10"),
@@ -190,11 +261,20 @@ async function verifyIpUsage() {
     assert.deepEqual(await service.readCompressionAllowance("192.0.2.10", true), { plan: "premium", used: 0, limit: null, remaining: null });
     assert.equal((await service.readCompressionAllowance("192.0.2.11", false)).remaining, 10);
     await verifyUploadLimit();
+    await verifyDailyVisits();
+    await verifyAccountIp();
   } finally {
     await client.db(dbName).dropDatabase();
     await client.close();
   }
 }
 
+// Confirms the reporting day changes at midnight in India rather than at midnight UTC.
+function verifyReportingDay() {
+  assert.equal(reportingDay.readReportingDay(new Date("2026-12-31T18:29:59Z")), "2026-12-31");
+  assert.equal(reportingDay.readReportingDay(new Date("2026-12-31T18:30:00Z")), "2027-01-01");
+}
+
+test("reporting days start at midnight in India", verifyReportingDay);
 test("only authenticated proxy requests can supply the visitor IP", verifyProxyClientIp);
 test("unique visitor IPs and free compression slots are durable and shared", verifyIpUsage);

@@ -1,0 +1,17 @@
+Hi {{name}},
+
+Good news: your Killobyte beta access is ready, and you can start using it right now!
+
+Here's how to get going:
+
+1. Open https://www.killobyte.in/connect
+2. Sign in with this Google account: {{email}}
+3. Connect your Google Drive, pick some big images, and let Killobyte shrink them.
+
+Your original images are never changed, so feel free to play around.
+
+You're one of our very first users, and we'd love to know what you think. If something breaks, feels odd, or makes you smile, tell us at killobyte.support@gmail.com.
+
+Happy compressing!
+
+Your friends at Killobyte

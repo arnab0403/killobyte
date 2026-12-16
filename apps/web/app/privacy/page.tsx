@@ -50,8 +50,11 @@ export default function PrivacyPolicyPage() {
           <li>Sign-in and account timestamps.</li>
           <li>Your IP address and the number of successful local image compressions from that address, so we can enforce the shared 10-image local limit.</li>
           <li>Your IP address and first and latest visit dates, so we can count distinct website visitors.</li>
+          <li>Your IP address and number of visits for each day, so we can see how many people use the website daily.</li>
+          <li>If you are signed in, the IP address of your latest visit, saved with your account.</li>
+          <li>The number of images you compress from your device each day and their total sizes before and after compression, saved with your account if you are signed in, or with your IP address if you are not.</li>
         </ul>
-        <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store the image contents. We record the request&apos;s IP address separately to enforce the free image limit and count distinct visitors, as described above.</p>
+        <p><strong className="text-foreground">Images compressed without an account</strong> are processed in memory and sent straight back to your browser. We do not store the image contents. We record the request&apos;s IP address and the image sizes separately to enforce the free image limit, count visitors, and measure how the service is used, as described above.</p>
       </LegalSection>
 
       <LegalSection title="3. Google permissions we request and why">
@@ -68,6 +71,7 @@ export default function PrivacyPolicyPage() {
           <li>Signing you in and keeping your session secure.</li>
           <li>Showing your Drive images and compressing the ones you select.</li>
           <li>Saving compressed copies to your Drive and showing your job history and savings.</li>
+          <li>Measuring how many people use the service and how much they compress.</li>
           <li>Preventing abuse, fixing problems, and meeting legal obligations.</li>
         </ul>
         <p>We do not use your data for advertising, we do not sell it, and we do not use Google user data to develop, improve, or train generalised artificial intelligence or machine learning models.</p>
@@ -116,7 +120,8 @@ export default function PrivacyPolicyPage() {
           <li>Account details, job history, and totals are kept while your account exists.</li>
           <li>Your Drive refresh token is kept until you disconnect Drive, revoke access, or delete your account.</li>
           <li>Sessions expire after {sessionLifetime} and are then removed.</li>
-          <li>IP visit and free-compression records have no automatic expiry because they support the unique visitor count and lifetime free limit.</li>
+          <li>Daily visit records, and daily compression sizes saved with an IP address instead of an account, are deleted after 90 days.</li>
+          <li>Unique-visitor and free-compression records have no automatic expiry because they support the unique visitor count and lifetime free limit.</li>
           <li>Compressed copies saved in your Drive belong to you and stay there until you delete them.</li>
         </ul>
       </LegalSection>

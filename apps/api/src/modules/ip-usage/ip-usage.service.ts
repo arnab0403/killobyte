@@ -1,5 +1,6 @@
 import crypto = require("node:crypto");
 import ipUsageRepository = require("./ip-usage.repository");
+import userRepository = require("../user/user.repository");
 
 const quotaMessage = "You've compressed your 10 free images for today. Please try again tomorrow.";
 
@@ -11,9 +12,13 @@ class FreeQuotaExceededError extends Error {
   }
 }
 
-// Tracks a visitor independently of whether they sign in or compress an image.
-function recordVisitor(ip: string) {
-  return ipUsageRepository.recordVisitor(ip);
+// Tracks a visit whether or not the visitor signs in, and keeps a signed-in account's latest IP address current.
+async function recordVisitor(ip: string, userId?: string, now = new Date()) {
+  await Promise.all([
+    ipUsageRepository.recordVisitor(ip, now),
+    ipUsageRepository.recordDailyVisit(ip, now),
+    userId ? userRepository.updateLastIp(userId, ip, now) : undefined,
+  ]);
 }
 
 // Reports the number of distinct IP addresses that have visited the website.

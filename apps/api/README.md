@@ -21,6 +21,8 @@ Local uploads have a lifetime allowance of 10 successful images per IP address; 
 
 For production visitor tracking and local upload limits, set `TRUSTED_CLIENT_IP_HEADER=x-forwarded-for` on the Vercel web project. Set `WEB_PROXY_SHARED_SECRET` to the same long random value in the Vercel web project and `/etc/killobyte/api.env`, then redeploy the web project and recreate the API container. The web proxy sends the client IP only after reading that trusted ingress header; the API accepts it only with the matching secret. Without these settings, visitor and free-usage requests return `ClientIpUnavailable` rather than recording the Docker gateway address. An existing `172.17.0.1` visitor document is historical data and will not split into individual visitors automatically.
 
+Each visit is also counted in `dailyVisits`, with one record per IP address per day, and a signed-in visit saves the address as `lastIp` on the account. `uploadCompressionUsage` totals the sizes of device uploads per day, by account when signed in and by IP address otherwise. Both use India calendar days, while the free limit still resets at midnight UTC. MongoDB deletes the IP-only records after 90 days. When deleting an account, delete its `uploadCompressionUsage` records (by `userId`) too.
+
 ### Where images are compressed
 
 `COMPRESSOR_MODE` chooses where Drive jobs and anonymous uploads are compressed. `local`, the default, uses sharp in this process. `remote` sends each image to the home compressor ([`apps/compressor`](../compressor/README.md)) over the WireGuard tunnel. Drive downloads and uploads, job progress and totals stay in this API either way.
@@ -42,8 +44,8 @@ A Drive job never fails an image because the compressor is unavailable. The work
 - `npm run build --workspace @killobyte/api`
 - `npm run test:integration --workspace @killobyte/api` uses a disposable local MongoDB database by default. Set `TEST_MONGODB_URI` only for an explicitly disposable test MongoDB server.
 - `npm run test:auth --workspace @killobyte/api` checks JWT integrity, expiry, and payload contents.
-- `npm run test:ip-usage --workspace @killobyte/api` checks unique visitors, concurrent quota reservations, the tenth-image cap, and premium bypass with a disposable database.
-- `npm run test:beta-request --workspace @killobyte/api` checks the beta one-time code flow with a fake Resend: wrong codes send nothing, a right code sends the confirmation and admin emails once, and the resend, attempt and per-IP limits hold.
+- `npm run test:ip-usage --workspace @killobyte/api` checks unique and daily visitors, account IP addresses, upload size totals, concurrent quota reservations, the tenth-image cap, and premium bypass with a disposable database.
+- `npm run test:beta-request --workspace @killobyte/api` checks the beta one-time code flow with a fake Resend: wrong codes send nothing, a right code sends the confirmation and admin emails once, the resend, attempt and per-IP limits hold, and giving access needs the admin secret and sends the right email once.
 - `npm run test:drive-credential --workspace @killobyte/api` checks Drive credential encryption and revocation handling.
 - `npm run test:compressor-client --workspace @killobyte/api` checks how the API reads every answer from the home compressor (copy, refusal, busy, wrong secret, offline, timeout), local mode, and settings validation, against a stand-in compressor.
 - `npm run test:image-pagination --workspace @killobyte/api` checks gallery cursors and page filling against a simulated Drive.
@@ -70,7 +72,7 @@ The workflow builds and smoke-tests a Linux image, then uploads the compressed i
 ### One-time Ubuntu setup
 
 1. Install Docker and curl. The deploy account needs non-interactive `sudo` for Docker and for reading `/etc/killobyte/`. It must be able to write to `~/killobyte-releases/`.
-2. Put the production environment in `/etc/killobyte/api.env`, including `RESEND_API_KEY` and `ADMIN_EMAIL` for the beta sign-up emails (the sender domain `killobyte.in` must be verified in Resend) and the Google OAuth JSON in `/etc/killobyte/google-oauth.json`. Keep `SESSION_SECRET` and `DRIVE_TOKEN_KEY` stable across releases. The OAuth file must be readable by the container's `node` user (UID 1000 on a standard Docker installation). The release script sets `PORT=5001` and mounts the JSON at `/run/secrets/google-oauth.json`. Set `MONGODB_URI` to an address reachable from inside the container.
+2. Put the production environment in `/etc/killobyte/api.env`, including `RESEND_API_KEY` and `ADMIN_EMAIL` for the beta sign-up emails, `ADMIN_API_SECRET` for giving beta access from the admin dashboard (the sender domain `killobyte.in` must be verified in Resend) and the Google OAuth JSON in `/etc/killobyte/google-oauth.json`. Keep `SESSION_SECRET` and `DRIVE_TOKEN_KEY` stable across releases. The OAuth file must be readable by the container's `node` user (UID 1000 on a standard Docker installation). The release script sets `PORT=5001` and mounts the JSON at `/run/secrets/google-oauth.json`. Set `MONGODB_URI` to an address reachable from inside the container.
 
 Set the frontend's server-side `DRIVE_BACKEND_URL` to `http://127.0.0.1:5001` when Next.js runs directly on the same host. A frontend running elsewhere needs its own reachable, secured route to the backend.
 

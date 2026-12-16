@@ -83,6 +83,7 @@ function createLocalCompressionController({ webOrigin }: { webOrigin: string }) 
         return;
       }
       await ipUsageService.completeCompression(reservation);
+      await compressionService.recordCompressedUpload(request.authUser?.id, ip, request.body.length, outcome.bytes.length);
       response.type("image/jpeg").send(outcome.bytes);
     } catch {
       await ipUsageService.cancelCompression(reservation);

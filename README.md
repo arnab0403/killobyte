@@ -9,6 +9,8 @@ The project is a **monorepo**: one Git repository that holds two apps.
 | Web (frontend) | `apps/web` | Next.js 16, React 19, Tailwind CSS 4 | The pages you see in the browser. |
 | API (backend) | `apps/api` | Express 5, TypeScript, MongoDB, Sharp | Sign-in sessions, Drive access, image compression, and the database. |
 
+A separate, private dashboard for the people who run Killobyte lives in `admin/`. It is installed and run on its own; see [admin/README.md](admin/README.md).
+
 This guide takes you from an empty machine to a running app. If you have never set up a Node.js project before, follow every step in order.
 
 ## Contents
@@ -313,6 +315,7 @@ MONGODB_DB_NAME=killobyte
 | `NODE_ENV` | Local only | Set to `development` locally (the template already does). Without it the API cannot read the visitor IP, so visitor tracking, the free-upload limit and the beta sign-up answer `ClientIpUnavailable`. |
 | `RESEND_API_KEY` | For the beta form | [Resend](https://resend.com) API key used to send the beta emails. Without it the beta form shows "verification email could not be sent". Production gets it from a GitHub secret. |
 | `ADMIN_EMAIL` | For the beta form | Where the "new beta request" notice goes. Separate several addresses with commas. |
+| `ADMIN_API_SECRET` | For the admin dashboard | Lets the dashboard give beta access. Use the same value in `admin/.env`, at least 32 characters. |
 
 ### 5.2 Web settings: `apps/web/.env.local`
 
@@ -554,6 +557,7 @@ The beta form on `/beta` verifies every address before accepting a request:
 1. The visitor submits the form, and the API emails a 6-digit one-time code (valid 10 minutes, 5 attempts, one resend a minute, 5 codes an hour per address, 10 addresses an hour per IP).
 2. After the right code is entered, the visitor receives the confirmation from `email-template/beta-confirmation.*`, and `ADMIN_EMAIL` receives a notice with the name, email, GitHub username and contributor choice.
 3. A wrong, expired or never-entered code sends neither of those two emails. The submission is still kept, marked `pending`.
+4. An admin opens **Beta requests** in the [admin dashboard](admin/README.md) and clicks **Give access**. The API then emails `email-template/beta-access-user.*`, or `beta-access-contributor.*` for people who offered to contribute, and stores `accessGrantedAt`. The click does not change Google: while the OAuth app is in "Testing" mode, add the person under **Test users** first, or Google will refuse their sign-in.
 
 All emails are sent through Resend from `no-reply@killobyte.in`, so **the `killobyte.in` domain must be verified in your Resend account** (DNS records) before real addresses receive anything. Every submission is stored permanently in one MongoDB collection, `betaUsers`, with one record per email address. Nothing expires or is deleted automatically, and unverified submissions are kept too, so filter on `status: "verified"` for the real beta users. Each record holds `_id` (the user id), `fullName`, `email`, `githubUsername`, `wantsToContribute`, `status` (`pending` or `verified`), `ip`, `requestedAt`, `verifiedAt` (`null` until verified), and `confirmationSentAt` / `adminNotifiedAt` (when each email was delivered, `null` if not). It also keeps the working data for the code (a hash of it, expiry, attempts and resend counters). The code itself is never stored, and its hash is cleared once the user is verified. Note that `ip` is the visitor's IP address as plain text.
 

@@ -9,4 +9,7 @@ export type UserRecord = {
   lastLoginAt: Date;
   imagesOptimized: number;
   totalBytesSaved: number;
+  // The address of the account's latest website visit; absent until the first visit after this was introduced.
+  lastIp?: string;
+  lastIpAt?: Date;
 };

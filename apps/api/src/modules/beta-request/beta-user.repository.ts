@@ -24,6 +24,11 @@ function findByEmail(email: string) {
   return betaUserSchema.betaUserModel().findOne({ email }).lean();
 }
 
+// Loads one person's record by its ID.
+function findById(userId: string) {
+  return betaUserSchema.betaUserModel().findById(userId).lean();
+}
+
 // Counts the addresses this IP has asked codes for since the given time.
 function countRequestsFromIp(ip: string, since: Date) {
   return betaUserSchema.betaUserModel().countDocuments({ ip, lastCodeSentAt: { $gte: since } });
@@ -96,9 +101,39 @@ function recordDeliveries(email: string, deliveries: { confirmationSentAt?: Date
   return betaUserSchema.betaUserModel().updateOne({ email }, { $set: deliveries });
 }
 
+// Reserves the access email for a verified person who has none yet, or returns null when there is nothing to send.
+// The check and the reservation are one query, so parallel clicks cannot both send.
+function claimAccessEmail(userId: string, now: Date, claimLifetimeMs: number) {
+  const staleBefore = new Date(now.getTime() - claimLifetimeMs);
+  return betaUserSchema.betaUserModel().findOneAndUpdate(
+    {
+      _id: userId,
+      status: "verified",
+      accessGrantedAt: null,
+      $or: [{ accessEmailStartedAt: null }, { accessEmailStartedAt: { $lte: staleBefore } }],
+    },
+    { $set: { accessEmailStartedAt: now } },
+    { returnDocument: "after" },
+  ).lean();
+}
+
+// Lets an admin try again straight away after the access email failed.
+function releaseAccessEmail(userId: string) {
+  return betaUserSchema.betaUserModel().updateOne({ _id: userId }, { $set: { accessEmailStartedAt: null } });
+}
+
+// Records that the access email was accepted for delivery.
+function markAccessGranted(userId: string, grantedAt: Date) {
+  return betaUserSchema.betaUserModel().updateOne({ _id: userId }, { $set: { accessGrantedAt: grantedAt } });
+}
+
 export = {
   ensureIndexes,
   findByEmail,
+  findById,
+  claimAccessEmail,
+  releaseAccessEmail,
+  markAccessGranted,
   countRequestsFromIp,
   issueCode,
   releaseCodeAfterSendFailure,
