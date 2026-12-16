@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatCount } from "@/lib/format";
 import { pageSize } from "@/lib/page-request";
 
-type PaginationProps = { pathname: "/users" | "/guests"; page: number; total: number; query?: Record<string, string> };
+type PaginationProps = { pathname: "/users" | "/guests" | "/beta-requests"; page: number; total: number; query?: Record<string, string> };
 
 // Moves between result pages while keeping the current search and sorting.
 export function Pagination({ pathname, page, total, query = {} }: PaginationProps) {

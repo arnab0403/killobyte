@@ -5,6 +5,8 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { closeDatabase, getDatabase } from "../lib/database";
 import { readPageParam } from "../lib/page-request";
 import { listRecentDays, readDayStart, readReportingDay } from "../lib/reporting-day";
+import { countBetaRequests, findBetaRequests } from "../modules/beta-requests/beta-requests.repository";
+import { readBetaListRequest } from "../modules/beta-requests/beta-requests.request";
 import { findGuestUsage, sumGuestUsage } from "../modules/guests/guests.repository";
 import { sumAccountCompression } from "../modules/overview/overview.repository";
 import { countNewUsersByDay, countUsers, findUserUsage } from "../modules/users/users.repository";
@@ -38,6 +40,12 @@ before(async () => {
     { day: "2026-12-15", userId: null, ip: "192.0.2.9", images: 2, originalBytes: 200, optimizedBytes: 100, updatedAt: beforeMidnight },
     { day: "2026-12-16", userId: null, ip: "192.0.2.9", images: 1, originalBytes: 100, optimizedBytes: 50, updatedAt: afterMidnight },
     { day: "2026-12-16", userId: null, ip: "192.0.2.8", images: 1, originalBytes: 1000, optimizedBytes: 100, updatedAt: afterMidnight },
+  ]);
+  await database.collection("betaUsers").insertMany([
+    { fullName: "New", email: "new@example.com", githubUsername: null, wantsToContribute: false, status: "verified", requestedAt: afterMidnight, codeHash: "hidden", ip: "192.0.2.7" },
+    { fullName: "Old", email: "old@example.com", githubUsername: "old", wantsToContribute: true, status: "verified", requestedAt: beforeMidnight, accessGrantedAt: null },
+    { fullName: "In", email: "in@example.com", wantsToContribute: false, status: "verified", requestedAt: beforeMidnight, accessGrantedAt: afterMidnight },
+    { fullName: "Pending", email: "pending@example.com", wantsToContribute: false, status: "pending", requestedAt: beforeMidnight },
   ]);
   await database.collection("visitorIps").insertMany([
     { ip: "192.0.2.1", firstSeenAt: beforeMidnight }, { ip: "192.0.2.9", firstSeenAt: afterMidnight },
@@ -95,6 +103,17 @@ test("new users and visitors are counted by India calendar day", async () => {
     { day: "2026-12-15", newVisitors: 1, returningVisitors: 0 },
     { day: "2026-12-16", newVisitors: 1, returningVisitors: 1 },
   ]);
+});
+
+test("beta requests are split by state, oldest waiting first, without verification data", async () => {
+  assert.deepEqual(await countBetaRequests(), { waiting: 2, granted: 1, unverified: 1 });
+  const waiting = await findBetaRequests("waiting", 1);
+  assert.deepEqual(waiting.map(({ fullName }) => fullName), ["Old", "New"]);
+  assert.deepEqual(Object.keys(waiting[1]).sort(), ["accessGrantedAt", "email", "fullName", "githubUsername", "id", "requestedAt", "wantsToContribute"]);
+  assert.match(waiting[1].id, /^[a-f\d]{24}$/);
+  assert.deepEqual((await findBetaRequests("granted", 1)).map(({ fullName }) => fullName), ["In"]);
+  assert.deepEqual((await findBetaRequests("unverified", 1)).map(({ fullName }) => fullName), ["Pending"]);
+  assert.deepEqual(readBetaListRequest({ status: "toString" }), { filter: "waiting", page: 1 });
 });
 
 test("days and address parameters are read safely", () => {

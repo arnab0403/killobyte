@@ -1,6 +1,6 @@
 # Killobyte Admin
 
-A private, read-only dashboard for the people who run Killobyte. It shows how many users there are, how many people visit each day, and how much each user compresses.
+A private dashboard for the people who run Killobyte. It shows how many users there are, how many people visit each day, and how much each user compresses. It also lets an admin give beta access.
 
 It is a separate Next.js app. It is not one of the repository's npm workspaces, so install and run it from this folder.
 
@@ -9,6 +9,7 @@ It is a separate Next.js app. It is not one of the repository's npm workspaces, 
 | Page | Shows | Source |
 | --- | --- | --- |
 | Overview | Totals and 30-day charts | All of the collections below |
+| Beta requests | Who asked to join the beta, as a beta user or a contributor | `betaUsers` |
 | Users | Each account's latest IP, images, original size, compressed size and space saved | `users`, `optimizationResults` (Google Drive), `uploadCompressionUsage` (device uploads) |
 | Without an account | The same sizes by IP address, for people who did not sign in | `uploadCompressionUsage` |
 | Visitors | Distinct IP addresses per day, new and returning | `dailyVisits`, `visitorIps` |
@@ -33,15 +34,25 @@ It is a separate Next.js app. It is not one of the repository's npm workspaces, 
 
    Open <http://localhost:3001>.
 
+## Give beta access
+
+1. **Add the person in Google first.** While the Google app is in "Testing" mode, only its test users can sign in. In Google Cloud, open **Audience**, then **Test users**, and add their email. Google has no API for this, so the dashboard cannot do it for you.
+2. Open **Beta requests** and click **Give access**. The API emails them from `no-reply@killobyte.in`, using `beta-access-user.*` or `beta-access-contributor.*` from `apps/api/email-template`.
+3. For contributors, invite their GitHub account to the repository yourself.
+
+Each person is emailed once. If the email fails, they stay under "Waiting for access" and you can try again.
+
+This needs `API_URL` and `ADMIN_API_SECRET` here, and the same `ADMIN_API_SECRET` plus `RESEND_API_KEY` on the API.
+
 ## Read-only database user
 
-In production, give the dashboard its own MongoDB user that can read only the five collections it needs. It then cannot change data, and cannot read sessions or Drive credentials. In `mongosh`, signed in as a database administrator:
+In production, give the dashboard its own MongoDB user that can read only the six collections it needs. It then cannot change data directly (beta access is given through the API), and cannot read sessions or Drive credentials. In `mongosh`, signed in as a database administrator:
 
 ```js
 use killobyte
 db.createRole({
   role: "adminDashboardReader",
-  privileges: ["users", "optimizationResults", "uploadCompressionUsage", "visitorIps", "dailyVisits"].map(
+  privileges: ["users", "optimizationResults", "uploadCompressionUsage", "visitorIps", "dailyVisits", "betaUsers"].map(
     (collection) => ({ resource: { db: "killobyte", collection }, actions: ["find"] }),
   ),
   roles: [],

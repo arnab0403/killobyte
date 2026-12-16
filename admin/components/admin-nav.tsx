@@ -1,13 +1,14 @@
 "use client";
 
-import { LayoutGrid, MonitorUp, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { LayoutGrid, MailCheck, MonitorUp, Users, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type NavItem = { label: string; href: "/" | "/users" | "/guests" | "/visitors"; icon: LucideIcon };
+type NavItem = { label: string; href: "/" | "/beta-requests" | "/users" | "/guests" | "/visitors"; icon: LucideIcon };
 
 const navItems: NavItem[] = [
   { label: "Overview", href: "/", icon: LayoutGrid },
+  { label: "Beta requests", href: "/beta-requests", icon: MailCheck },
   { label: "Users", href: "/users", icon: Users },
   { label: "Without an account", href: "/guests", icon: MonitorUp },
   { label: "Visitors", href: "/visitors", icon: UsersRound },
