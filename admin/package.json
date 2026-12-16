@@ -1,0 +1,36 @@
+{
+  "//": "The standalone admin dashboard. It is not an npm workspace: run npm install inside this folder.",
+  "name": "@killobyte/admin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --conditions=react-server --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "jose": "^6.3.1",
+    "lucide-react": "^1.93.0",
+    "mongodb": "^7.10.1",
+    "next": "^16.4.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "mongodb-memory-server": "^12.0.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
