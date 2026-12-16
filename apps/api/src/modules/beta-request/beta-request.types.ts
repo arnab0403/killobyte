@@ -23,6 +23,10 @@ export type BetaUserRecord = BetaApplication & {
   confirmationSentAt: Date | null;
   /** When the admin notice was delivered; null until then, or if it failed. */
   adminNotifiedAt: Date | null;
+  /** When the access email was accepted for delivery; missing or null until an admin gives access. */
+  accessGrantedAt?: Date | null;
+  /** When an access email started sending, so two clicks cannot send two. Cleared when it fails. */
+  accessEmailStartedAt?: Date | null;
 
   // Working data for the emailed code and its limits.
   /** HMAC of the one-time code; the code itself is never stored. Cleared once verified. */
@@ -46,6 +50,11 @@ export type BetaRequestFailureKind =
 export type StartOutcome =
   | { status: "code-sent"; expiresInMinutes: number; resendAvailableInSeconds: number }
   | { status: "already-verified" };
+
+// What the admin dashboard learns after asking to give someone access.
+export type GrantAccessOutcome = {
+  status: "granted" | "not-found" | "not-verified" | "already-granted" | "in-progress" | "email-failed";
+};
 
 // What the web app learns after entering a code.
 export type VerifyOutcome = { status: "verified" } | { status: "already-verified" };

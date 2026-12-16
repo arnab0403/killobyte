@@ -6,6 +6,7 @@ import betaUserRepository = require("../src/modules/beta-request/beta-user.repos
 import betaUserSchema = require("../src/modules/beta-request/beta-user.schema");
 import betaRequestService = require("../src/modules/beta-request/beta-request.service");
 import createBetaRequestRouter = require("../src/modules/beta-request/beta-request.routes");
+import createBetaAccessRouter = require("../src/modules/beta-request/beta-access.routes");
 import databaseService = require("../src/modules/database/database.service");
 
 type SentEmail = { from: string; to: string[]; subject: string; html: string; text: string; apiKey: string };
@@ -70,6 +71,7 @@ async function withBetaEnvironment(
   const resend = installFakeResend(options);
   const app = express();
   app.use("/api/beta", createBetaRequestRouter());
+  app.use("/api/admin/beta-users", createBetaAccessRouter());
   const server = app.listen(0, "127.0.0.1");
 
   try {
@@ -312,3 +314,86 @@ test("a request without a GitHub username is accepted and the admin is told none
   const user = await betaUserRepository.findByEmail(withoutGithub.email);
   assert.equal(user?.githubUsername, null);
 }));
+
+const adminSecret = crypto.randomBytes(32).toString("base64");
+
+// Takes an application through email verification and returns its database ID.
+async function createVerifiedUser(sent: SentEmail[], details: typeof application) {
+  await betaRequestService.startRequest(details, "192.0.2.50");
+  const codeEmail = sent.findLast((email) => email.to.includes(details.email));
+  assert.ok(codeEmail);
+  await betaRequestService.verifyRequest(details.email, readCode(codeEmail));
+  return readUserId(details.email);
+}
+
+// Reads the ID the admin dashboard would send for one address.
+async function readUserId(email: string) {
+  const record = await betaUserRepository.findByEmail(email);
+  assert.ok(record);
+  return String(record._id);
+}
+
+// Asks the admin endpoint to give one person access.
+function postAccess(baseUrl: string, userId: string, secret = adminSecret) {
+  return postJson(new URL(baseUrl).origin, `/api/admin/beta-users/${userId}/access`, {}, { Authorization: `Bearer ${secret}` });
+}
+
+// Picks out the welcome emails from everything that was sent.
+function findAccessEmails(sent: SentEmail[]) {
+  return sent.filter((email) => email.subject.startsWith("You're in!"));
+}
+
+test("giving access sends the email for the person's role once", () => withBetaEnvironment(async ({ sent, baseUrl }) => {
+  process.env.ADMIN_API_SECRET = adminSecret;
+  const betaUserId = await createVerifiedUser(sent, { ...application, fullName: "Bo <i>User</i>", email: "bo@example.com", wantsToContribute: false });
+  const contributorId = await createVerifiedUser(sent, application);
+
+  // A double click sends a single email.
+  const clicks = await Promise.all([postAccess(baseUrl, betaUserId), postAccess(baseUrl, betaUserId)]);
+  assert.deepEqual(clicks.map((click) => click.status).sort(), [200, 409]);
+  assert.equal((await postAccess(baseUrl, betaUserId)).body.error, "AlreadyGranted");
+  assert.equal((await postAccess(baseUrl, contributorId)).status, 200);
+
+  const [userEmail, contributorEmail, ...extra] = findAccessEmails(sent);
+  assert.ok(userEmail && contributorEmail);
+  assert.equal(extra.length, 0);
+  assert.deepEqual(userEmail.to, ["bo@example.com"]);
+  assert.equal(userEmail.from, "Killobyte <no-reply@killobyte.in>");
+  assert.match(userEmail.text, /Sign in with this Google account: bo@example\.com/);
+  assert.doesNotMatch(userEmail.text, /help build it/);
+  assert.match(userEmail.html, /Hi Bo &lt;i&gt;User&lt;\/i&gt;,/);
+  assert.deepEqual(contributorEmail.to, [application.email]);
+  for (const body of [contributorEmail.text, contributorEmail.html]) assert.match(body, /help build it/);
+  for (const email of [userEmail, contributorEmail]) assert.doesNotMatch(email.html + email.text, /\{\{/);
+  assert.ok((await betaUserRepository.findById(betaUserId))?.accessGrantedAt instanceof Date);
+}));
+
+test("access is refused without the secret, for unverified people and for unknown IDs", () => withBetaEnvironment(async ({ sent, baseUrl }) => {
+  process.env.ADMIN_API_SECRET = adminSecret;
+  const verifiedId = await createVerifiedUser(sent, application);
+  await betaRequestService.startRequest({ ...application, email: "pending@example.com" }, "192.0.2.51");
+
+  for (const wrongSecret of ["", "wrong"]) assert.equal((await postAccess(baseUrl, verifiedId, wrongSecret)).status, 401);
+  for (const weakSecret of ["", "short"]) {
+    process.env.ADMIN_API_SECRET = weakSecret;
+    assert.equal((await postAccess(baseUrl, verifiedId, weakSecret)).status, 503);
+  }
+  process.env.ADMIN_API_SECRET = adminSecret;
+  assert.equal((await postAccess(baseUrl, await readUserId("pending@example.com"))).body.error, "NotVerified");
+  assert.equal((await postAccess(baseUrl, "0".repeat(24))).status, 404);
+  assert.equal((await postAccess(baseUrl, "not-an-id")).status, 400);
+  assert.equal(findAccessEmails(sent).length, 0);
+}));
+
+test("a failed access email leaves the person waiting and can be retried", () => {
+  let isResendDown = true;
+  return withBetaEnvironment(async ({ sent, baseUrl }) => {
+    process.env.ADMIN_API_SECRET = adminSecret;
+    const userId = await createVerifiedUser(sent, application);
+    assert.equal((await postAccess(baseUrl, userId)).body.error, "EmailFailed");
+    assert.equal((await betaUserRepository.findById(userId))?.accessGrantedAt, null);
+    isResendDown = false;
+    assert.equal((await postAccess(baseUrl, userId)).status, 200);
+    assert.equal(findAccessEmails(sent).length, 1);
+  }, { failFor: (email) => isResendDown && email.subject.startsWith("You're in!") });
+});

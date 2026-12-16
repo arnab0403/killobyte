@@ -45,7 +45,7 @@ A Drive job never fails an image because the compressor is unavailable. The work
 - `npm run test:integration --workspace @killobyte/api` uses a disposable local MongoDB database by default. Set `TEST_MONGODB_URI` only for an explicitly disposable test MongoDB server.
 - `npm run test:auth --workspace @killobyte/api` checks JWT integrity, expiry, and payload contents.
 - `npm run test:ip-usage --workspace @killobyte/api` checks unique and daily visitors, account IP addresses, upload size totals, concurrent quota reservations, the tenth-image cap, and premium bypass with a disposable database.
-- `npm run test:beta-request --workspace @killobyte/api` checks the beta one-time code flow with a fake Resend: wrong codes send nothing, a right code sends the confirmation and admin emails once, and the resend, attempt and per-IP limits hold.
+- `npm run test:beta-request --workspace @killobyte/api` checks the beta one-time code flow with a fake Resend: wrong codes send nothing, a right code sends the confirmation and admin emails once, the resend, attempt and per-IP limits hold, and giving access needs the admin secret and sends the right email once.
 - `npm run test:drive-credential --workspace @killobyte/api` checks Drive credential encryption and revocation handling.
 - `npm run test:compressor-client --workspace @killobyte/api` checks how the API reads every answer from the home compressor (copy, refusal, busy, wrong secret, offline, timeout), local mode, and settings validation, against a stand-in compressor.
 - `npm run test:image-pagination --workspace @killobyte/api` checks gallery cursors and page filling against a simulated Drive.
@@ -72,7 +72,7 @@ The workflow builds and smoke-tests a Linux image, then uploads the compressed i
 ### One-time Ubuntu setup
 
 1. Install Docker and curl. The deploy account needs non-interactive `sudo` for Docker and for reading `/etc/killobyte/`. It must be able to write to `~/killobyte-releases/`.
-2. Put the production environment in `/etc/killobyte/api.env`, including `RESEND_API_KEY` and `ADMIN_EMAIL` for the beta sign-up emails (the sender domain `killobyte.in` must be verified in Resend) and the Google OAuth JSON in `/etc/killobyte/google-oauth.json`. Keep `SESSION_SECRET` and `DRIVE_TOKEN_KEY` stable across releases. The OAuth file must be readable by the container's `node` user (UID 1000 on a standard Docker installation). The release script sets `PORT=5001` and mounts the JSON at `/run/secrets/google-oauth.json`. Set `MONGODB_URI` to an address reachable from inside the container.
+2. Put the production environment in `/etc/killobyte/api.env`, including `RESEND_API_KEY` and `ADMIN_EMAIL` for the beta sign-up emails, `ADMIN_API_SECRET` for giving beta access from the admin dashboard (the sender domain `killobyte.in` must be verified in Resend) and the Google OAuth JSON in `/etc/killobyte/google-oauth.json`. Keep `SESSION_SECRET` and `DRIVE_TOKEN_KEY` stable across releases. The OAuth file must be readable by the container's `node` user (UID 1000 on a standard Docker installation). The release script sets `PORT=5001` and mounts the JSON at `/run/secrets/google-oauth.json`. Set `MONGODB_URI` to an address reachable from inside the container.
 
 Set the frontend's server-side `DRIVE_BACKEND_URL` to `http://127.0.0.1:5001` when Next.js runs directly on the same host. A frontend running elsewhere needs its own reachable, secured route to the backend.
 
