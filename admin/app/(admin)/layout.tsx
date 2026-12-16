@@ -3,7 +3,7 @@ import { AdminNav } from "@/components/admin-nav";
 import { signOut } from "@/lib/auth/actions";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
-// Admits only allowed admins and frames every section with the same navigation.
+// Admits only the signed-in admin and frames every section with the same navigation.
 export default async function AdminLayout({ children }: LayoutProps<"/">) {
   const admin = await requireAdmin();
   return (
@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/">) {
           </span>
           <AdminNav />
           <form action={signOut} className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm text-secondary lg:inline">{admin.email}</span>
+            <span className="hidden text-sm text-secondary lg:inline">{admin.adminId}</span>
             <button type="submit" className="ui-action-secondary">Sign out</button>
           </form>
         </div>

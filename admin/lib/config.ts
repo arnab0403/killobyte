@@ -7,13 +7,9 @@ export function readRequiredSetting(name: string) {
   return value;
 }
 
-// Reads the address the dashboard is served from, which Google sends admins back to.
-export function readAdminOrigin() {
-  return new URL(readRequiredSetting("ADMIN_ORIGIN")).origin;
-}
-
-// Checks an email address against the list of allowed admins; an empty list allows nobody.
-export function isAdminEmail(email: string) {
-  const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean);
-  return adminEmails.includes(email.trim().toLowerCase());
+// Reads a setting that protects access, and refuses one that is short enough to guess.
+export function readSecretSetting(name: string, minimumLength: number) {
+  const value = readRequiredSetting(name);
+  if (value.length < minimumLength) throw new Error(`${name} must have at least ${minimumLength} characters.`);
+  return value;
 }

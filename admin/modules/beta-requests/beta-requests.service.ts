@@ -17,6 +17,6 @@ export async function giveBetaAccess(betaRequestId: string): Promise<GiveAccessR
   const admin = await requireAdmin();
   const problem = await requestBetaAccess(betaRequestId);
   if (problem) return { isGranted: false, message: problem };
-  console.log(`Beta access for request ${betaRequestId} given by ${admin.email}.`);
+  console.log(`Beta access for request ${betaRequestId} given by ${admin.adminId}.`);
   return { isGranted: true, message: "Access given. The welcome email is on its way." };
 }

@@ -22,8 +22,8 @@ It is a separate Next.js app. It is not one of the repository's npm workspaces, 
 
 ## Set up
 
-1. **Google sign-in.** In Google Cloud, create an OAuth client of type *Web application* for this dashboard. Add `http://localhost:3001/api/auth/google/callback` as an authorized redirect URI, and the production address when you have one.
-2. **Settings.** Copy `.env.example` to `.env` and fill it in. Only the emails in `ADMIN_EMAILS` can sign in; an empty list admits nobody. After changing the list, restart the app; a removed admin then loses access straight away.
+1. **Settings.** Copy `.env.example` to `.env`. Choose an `ADMIN_ID` and an `ADMIN_PASSWORD` of at least 12 characters, and paste a random `ADMIN_SESSION_SECRET`. Changing any of them, then restarting, signs everyone out.
+2. **Sharing.** There is one ID and password for everyone, so change the password when someone should lose access. After 20 wrong attempts, sign-in pauses for 15 minutes.
 3. **Run it.**
 
    ```bash
@@ -66,11 +66,11 @@ Then set `MONGODB_URI=mongodb://killobyte_admin:<password>@<host>:27017/killobyt
 
 1. Release the API first. It creates the new collections and starts recording visits.
 2. Build with `npm ci` and `npm run build`, then run `npm run start` (port 3001) somewhere that can reach MongoDB privately. Do not open MongoDB to the internet for this.
-3. Serve it over HTTPS and set `ADMIN_ORIGIN` to that exact address. Cookies are limited to HTTPS when the address uses it.
+3. Serve it over HTTPS. The production build keeps you signed in only over HTTPS (or on localhost).
 
 The repository's CI/CD workflow does not check or deploy this app.
 
 ## Checks
 
 - `npm run typecheck`, `npm run lint` and `npm run build`
-- `npm test` checks the admin allowlist, session tokens and every report against a disposable MongoDB. Set `TEST_MONGODB_URI` only to a disposable server.
+- `npm test` checks the ID and password, sessions and every report against a disposable MongoDB. Set `TEST_MONGODB_URI` only to a disposable server.
