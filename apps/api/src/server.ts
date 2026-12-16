@@ -15,6 +15,7 @@ import createIpUsageRouter = require("./modules/ip-usage/ip-usage.routes");
 import ipUsageRepository = require("./modules/ip-usage/ip-usage.repository");
 import compressionWorker = require("./modules/image-compression/image-compression.worker");
 import compressorSettings = require("./modules/compressor/compressor.settings");
+import uploadUsageRepository = require("./modules/local-compression/local-compression.repository");
 import createLocalCompressionRouter = require("./modules/local-compression/local-compression.routes");
 import createMeRouter = require("./modules/me/me.routes");
 import optimizationRepository = require("./modules/optimization/optimization.repository");
@@ -32,6 +33,7 @@ async function startServer() {
     await optimizationRepository.ensureIndexes();
     await ipUsageRepository.ensureIndexes();
     await betaUserRepository.ensureIndexes();
+    await uploadUsageRepository.ensureIndexes();
     driveCredentialEncryption.assertEncryptionKeyConfigured();
     console.log(`Image compression: ${compressorSettings.assertCompressorConfigured()}`);
     if (sharedFolderTrial.isSharedFolderTrialEnabled()) {
@@ -46,7 +48,7 @@ async function startServer() {
 
   const app = express();
   const port = Number(process.env.PORT || 5001);
-  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/shared-folders", "/api/jobs", "/api/local-compression", "/api/free-usage"];
+  const personalPaths = ["/api/auth", "/api/me", "/api/images", "/api/image-compression", "/api/shared-folders", "/api/jobs", "/api/local-compression", "/api/free-usage", "/api/visitors"];
 
   app.use(cookieParser());
 

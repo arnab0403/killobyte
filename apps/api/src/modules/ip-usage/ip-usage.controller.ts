@@ -10,7 +10,7 @@ async function recordVisitor(request: Request, response: Response) {
     return;
   }
   try {
-    await ipUsageService.recordVisitor(ip);
+    await ipUsageService.recordVisitor(ip, request.authUser?.id);
     response.sendStatus(204);
   } catch {
     response.status(503).json({ error: "VisitorTrackingUnavailable", message: "The visit could not be recorded." });

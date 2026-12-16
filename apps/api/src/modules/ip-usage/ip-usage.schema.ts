@@ -12,6 +12,8 @@ type FreeCompressionUsageRecord = {
   createdAt: Date;
   updatedAt: Date;
 };
+// One IP address's visits on one India calendar day, deleted by MongoDB once expiresAt passes.
+type DailyVisitRecord = { day: string; ip: string; visits: number; firstSeenAt: Date; lastSeenAt: Date; expiresAt: Date };
 type VisitorIpRecord = { ip: string; firstSeenAt: Date; lastSeenAt: Date };
 
 const reservationSchema = new mongoose.Schema({
@@ -37,6 +39,17 @@ const visitorIpSchema = new mongoose.Schema({
 }, { collection: "visitorIps", versionKey: false });
 visitorIpSchema.index({ ip: 1 }, { unique: true });
 
+const dailyVisitSchema = new mongoose.Schema({
+  day: { type: String, required: true },
+  ip: { type: String, required: true },
+  visits: { type: Number, required: true, min: 0 },
+  firstSeenAt: { type: Date, required: true },
+  lastSeenAt: { type: Date, required: true },
+  expiresAt: { type: Date, required: true },
+}, { collection: "dailyVisits", versionKey: false });
+dailyVisitSchema.index({ day: 1, ip: 1 }, { unique: true });
+dailyVisitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 // Returns the model that stores one free-compression counter per IP address.
 function freeCompressionUsageModel() {
   const connection = databaseService.getSchemaConnection();
@@ -51,4 +64,11 @@ function visitorIpModel() {
     ?? connection.model<VisitorIpRecord>("VisitorIp", visitorIpSchema);
 }
 
-export = { freeCompressionUsageModel, visitorIpModel };
+// Returns the model that stores one record per IP address per day, for daily visitor reports.
+function dailyVisitModel() {
+  const connection = databaseService.getSchemaConnection();
+  return (connection.models.DailyVisit as mongoose.Model<DailyVisitRecord> | undefined)
+    ?? connection.model<DailyVisitRecord>("DailyVisit", dailyVisitSchema);
+}
+
+export = { freeCompressionUsageModel, visitorIpModel, dailyVisitModel };

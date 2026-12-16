@@ -1,4 +1,5 @@
 import ipUsageSchema = require("./ip-usage.schema");
+import reportingDay = require("../shared/reporting-day");
 
 const freeLimit = 10;
 const reservationLifetimeMs = 30 * 60_000;
@@ -8,15 +9,28 @@ async function ensureIndexes() {
   await Promise.all([
     ipUsageSchema.freeCompressionUsageModel().createIndexes(),
     ipUsageSchema.visitorIpModel().createIndexes(),
+    ipUsageSchema.dailyVisitModel().createIndexes(),
   ]);
 }
 
 // Records a website visitor once while retaining the date of their latest visit.
-function recordVisitor(ip: string) {
-  const now = new Date();
+function recordVisitor(ip: string, now = new Date()) {
   return ipUsageSchema.visitorIpModel().updateOne(
     { ip },
     { $setOnInsert: { ip, firstSeenAt: now }, $set: { lastSeenAt: now } },
+    { upsert: true },
+  );
+}
+
+// Counts an IP address once per India calendar day, however many pages it loads that day.
+function recordDailyVisit(ip: string, now = new Date()) {
+  return ipUsageSchema.dailyVisitModel().updateOne(
+    { day: reportingDay.readReportingDay(now), ip },
+    {
+      $inc: { visits: 1 },
+      $set: { lastSeenAt: now },
+      $setOnInsert: { firstSeenAt: now, expiresAt: reportingDay.readAnonymousExpiry(now) },
+    },
     { upsert: true },
   );
 }
@@ -124,4 +138,4 @@ function releaseFreeCompression(ip: string, key: string) {
   );
 }
 
-export = { freeLimit, ensureIndexes, recordVisitor, countUniqueVisitors, readFreeUsage, reserveFreeCompression, completeFreeCompression, renewFreeCompression, releaseFreeCompression };
+export = { freeLimit, ensureIndexes, recordVisitor, recordDailyVisit, countUniqueVisitors, readFreeUsage, reserveFreeCompression, completeFreeCompression, renewFreeCompression, releaseFreeCompression };
